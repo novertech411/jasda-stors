@@ -1,11 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+import {
+  STOREFRONT_SUPABASE_PUBLISHABLE_KEY,
+  STOREFRONT_SUPABASE_URL,
+} from "./supabase-public-config";
 
-if (!url || !publishableKey) {
-  throw new Error("VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY must be set");
-}
+const url = import.meta.env.VITE_SUPABASE_URL || STOREFRONT_SUPABASE_URL;
+const publishableKey =
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || STOREFRONT_SUPABASE_PUBLISHABLE_KEY;
 
 /**
  * Public client — safe in the browser. Row Level Security limits it to the
