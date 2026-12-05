@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "helvetica",
+        "createdAt": "2026-11-29T18:03:00.028Z",
+        "reason": "Claude: email HTML needs an email-safe system font stack (Helvetica,Arial); web fonts like DM Sans don't load reliably in Gmail/Outlook. PDF receipt likewise uses built-in Helvetica."
+      }
+    ]
+  }
+}

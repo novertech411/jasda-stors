@@ -27,6 +27,15 @@ export default defineConfig(async ({ command, mode }) => {
 
   plugins.push(viteReact());
 
+  // Dev only: expose server secrets from .env.local to server code via process.env.
+  // (They are NOT added to `define`, so they never reach the browser bundle.
+  // On Vercel these come from the project's Environment Variables.)
+  if (command === "serve") {
+    for (const [key, value] of Object.entries(loadEnv(mode, process.cwd(), ""))) {
+      process.env[key] ??= value;
+    }
+  }
+
   const loadedEnv = loadEnv(mode, process.cwd(), "VITE_");
   const envDefine: Record<string, string> = {};
   for (const [key, value] of Object.entries(loadedEnv)) {
