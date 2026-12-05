@@ -122,7 +122,7 @@ export async function createOrderAndStartPayment(input: CheckoutInput, origin: s
     email,
     amountKobo: total,
     reference,
-    callbackUrl: `${origin}/checkout/verify`,
+    callbackUrl: new URL("/checkout/verify", origin).href,
     metadata: { order_id: order.id, order_number: order.order_number },
   });
 
@@ -136,11 +136,12 @@ export async function createOrderAndStartPayment(input: CheckoutInput, origin: s
 export async function verifyAndSettle(reference: string, siteUrl?: string) {
   const db = getSupabaseAdmin();
 
-  const { data: order } = await db
+  const { data: order, error: lookupError } = await db
     .from("orders")
     .select("id, payment_status")
     .eq("payment_reference", reference)
     .maybeSingle();
+  if (lookupError) throw new Error(`payment lookup: ${lookupError.message}`);
   if (!order) return { outcome: "not_found" as const };
   if (order.payment_status === "successful") return { outcome: "paid" as const };
 
@@ -163,10 +164,17 @@ export async function verifyAndSettle(reference: string, siteUrl?: string) {
     });
     if (error) throw new Error(`settle: ${error.message}`);
     if (data === "amount_mismatch") return { outcome: "problem" as const };
+    if (data === "not_found") return { outcome: "not_found" as const };
+    if (data !== "settled" && data !== "already_settled") {
+      throw new Error("Unexpected payment settlement result");
+    }
     if (siteUrl) {
-      // Dynamic import avoids a circular import (receipt-email -> orders).
-      const { sendReceiptEmailOnce } = await import("./receipt-email");
-      await sendReceiptEmailOnce(reference, siteUrl); // never throws; at most once per order
+      try {
+        const { sendReceiptEmailOnce } = await import("./receipt-email");
+        await sendReceiptEmailOnce(reference, siteUrl);
+      } catch (error) {
+        console.error("[checkout] receipt email failed after payment settlement", error);
+      }
     }
     return { outcome: "paid" as const };
   }
@@ -187,13 +195,14 @@ export async function verifyAndSettle(reference: string, siteUrl?: string) {
 /** Minimal, non-sensitive order summary for the confirmation page. */
 export async function getOrderSummary(reference: string) {
   const db = getSupabaseAdmin();
-  const { data } = await db
+  const { data, error } = await db
     .from("orders")
     .select(
-      "order_number, first_name, email, payment_status, status, subtotal_kobo, delivery_fee_kobo, discount_kobo, total_kobo, delivery_zone_name, needs_attention, items:order_items(product_name, variant_name, quantity, line_total_kobo)",
+      "order_number, first_name, payment_status, status, subtotal_kobo, delivery_fee_kobo, discount_kobo, total_kobo, delivery_zone_name, needs_attention, items:order_items(product_name, variant_name, quantity, line_total_kobo)",
     )
     .eq("payment_reference", reference)
     .maybeSingle();
+  if (error) throw new Error(`order summary: ${error.message}`);
   if (!data) return null;
   const { needs_attention, ...rest } = data;
   return { ...rest, outOfStock: Boolean(needs_attention?.startsWith("PAID BUT OUT OF STOCK")) };

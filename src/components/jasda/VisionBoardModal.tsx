@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, X } from "lucide-react";
 import modelOfferImg from "@/assets/newassests /mode1 lating down with tubs and coconut.webp";
 
@@ -72,14 +73,14 @@ export function VisionBoardModal() {
           </p>
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row md:flex-col">
-            <a
-              href="#featured-products"
+            <Link
+              to="/shop"
               onClick={() => setOpen(false)}
               className="inline-flex w-full items-center justify-center gap-2.5 bg-ink px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white transition-colors hover:bg-brand hover:text-ink"
             >
               Order Now
               <ArrowRight className="h-3.5 w-3.5" />
-            </a>
+            </Link>
             <button
               type="button"
               onClick={() => setOpen(false)}

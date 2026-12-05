@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import jasdaLogo from "@/assets/jasda-logo.webp";
 import { useCart } from "@/lib/cart";
@@ -15,6 +15,17 @@ const navLinks = [
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileMenu = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) mobileMenu.current?.close();
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
+
   const { count: cartCount, open: openCart } = useCart();
 
   return (
@@ -25,7 +36,12 @@ export function Navbar() {
           <button
             type="button"
             aria-label="Open menu"
-            onClick={() => setMobileOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={mobileOpen}
+            onClick={() => {
+              mobileMenu.current?.showModal();
+              setMobileOpen(true);
+            }}
             className="grid h-9 w-9 place-items-center text-ink md:hidden"
           >
             <Menu className="h-5 w-5" />
@@ -94,49 +110,49 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
-      {mobileOpen ? (
-        <div className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs md:hidden">
-          <div className="flex h-full w-4/5 max-w-xs flex-col justify-between bg-background p-6">
-            <div>
-              <div className="flex items-center justify-between border-b border-hairline pb-4">
-                <span className="font-serif text-xl font-semibold tracking-[0.16em] text-ink">
-                  JASDA
-                </span>
-                <button
-                  type="button"
-                  aria-label="Close menu"
-                  onClick={() => setMobileOpen(false)}
-                  className="grid h-8 w-8 place-items-center text-ink"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <nav className="mt-6 flex flex-col gap-5">
-                {navLinks.map((link) => (
-                  <a
-                    key={link.label}
-                    href={link.href}
-                    onClick={() => setMobileOpen(false)}
-                    className="text-xs font-medium uppercase tracking-[0.2em] text-ink"
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </nav>
-            </div>
-            <div className="border-t border-hairline pt-4">
-              <a
-                href="/shop"
-                onClick={() => setMobileOpen(false)}
-                className="block w-full bg-ink py-2.5 text-center text-[11px] font-medium uppercase tracking-[0.2em] text-white"
+      <dialog
+        ref={mobileMenu}
+        aria-label="Main menu"
+        onClose={() => setMobileOpen(false)}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-background text-ink md:hidden"
+      >
+        <div className="flex min-h-full flex-col justify-between gap-8 p-6">
+          <div>
+            <div className="flex items-center justify-between border-b border-hairline pb-4">
+              <span className="font-serif text-xl font-semibold tracking-[0.16em]">JASDA</span>
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => mobileMenu.current?.close()}
+                className="grid h-9 w-9 place-items-center"
               >
-                Shop Now
-              </a>
+                <X className="h-5 w-5" />
+              </button>
             </div>
+            <nav aria-label="Mobile navigation" className="mt-6 flex flex-col">
+              {navLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  onClick={() => mobileMenu.current?.close()}
+                  className="border-b border-hairline py-4 text-xs font-medium uppercase tracking-[0.2em]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+          <div className="border-t border-hairline pt-4">
+            <a
+              href="/shop"
+              onClick={() => mobileMenu.current?.close()}
+              className="block w-full bg-ink py-3 text-center text-[11px] font-medium uppercase tracking-[0.2em] text-white"
+            >
+              Shop Now
+            </a>
           </div>
         </div>
-      ) : null}
+      </dialog>
     </header>
   );
 }

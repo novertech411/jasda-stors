@@ -35,7 +35,7 @@ export const Route = createFileRoute("/shop")({
       { title: "Shop All — JASDA Stores" },
       {
         name: "description",
-        content: "Shop pure cold-pressed coconut oil in 30ml, 100ml and 500ml sizes.",
+        content: "Shop cold-pressed coconut oil cards, coconut oil and Jasda SheaCoco.",
       },
     ],
   }),
@@ -53,7 +53,7 @@ function ShopPage() {
   }, [search.focus]);
 
   const allItems = useMemo(() => toItems(products), [products]);
-  const sizes = useMemo(() => [...new Set(allItems.map((i) => i.variant.name))], [allItems]);
+  const sizes = useMemo(() => [...new Set(allItems.filter((i) => i.variant.sizeMl !== null).map((i) => i.variant.name))], [allItems]);
   const categories = useMemo(() => {
     const seen = new Map<string, string>();
     for (const p of products) if (p.category) seen.set(p.category.slug, p.category.name);
@@ -80,7 +80,7 @@ function ShopPage() {
         list = [...list].sort((a, b) => b.variant.priceKobo - a.variant.priceKobo);
         break;
       case "size-asc":
-        list = [...list].sort((a, b) => (a.variant.sizeMl ?? 0) - (b.variant.sizeMl ?? 0));
+        list = [...list].sort((a, b) => (a.variant.sizeMl ?? Number.MAX_SAFE_INTEGER) - (b.variant.sizeMl ?? Number.MAX_SAFE_INTEGER));
         break;
     }
     return list;

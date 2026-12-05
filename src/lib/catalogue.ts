@@ -3,6 +3,13 @@ import { z } from "zod";
 
 import { productImageUrl, supabase } from "./supabase";
 
+const bundledImages: Record<string, string> = {
+  "cold-pressed-coconut-oil-card/30ml.webp": "/30ml.png",
+  "pure-virgin-coconut-oil/30ml.webp": "/30ml.png",
+  "cold-pressed-coconut-oil-card/100ml.webp": "/100ml.webp",
+  "jasda-sheacoco/sheacoco.webp": "/SheaCoco.webp",
+};
+
 export interface CatalogueImage {
   url: string;
   alt: string;
@@ -88,7 +95,11 @@ function mapProduct(row: Row): CatalogueProduct {
     category: row.category,
     images: [...row.images]
       .sort((a, b) => a.sort_order - b.sort_order)
-      .map((i) => ({ url: productImageUrl(i.storage_path), alt: i.alt, variantId: i.variant_id })),
+      .map((i) => ({
+        url: bundledImages[i.storage_path] ?? productImageUrl(i.storage_path),
+        alt: i.alt,
+        variantId: i.variant_id,
+      })),
     variants: [...row.variants]
       .sort((a, b) => a.sort_order - b.sort_order)
       .map((v) => ({

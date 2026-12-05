@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, notFound, redirect, useNavigate } from "@tanstack/react-router";
 import { Minus, Plus } from "lucide-react";
 import { z } from "zod";
 
@@ -11,9 +11,21 @@ import { formatNaira } from "@/lib/money";
 
 export const Route = createFileRoute("/products/$slug")({
   validateSearch: z.object({ size: z.string().max(20).optional().catch(undefined) }),
-  loader: async ({ params }) => {
+  loaderDeps: ({ search }) => ({ size: search.size }),
+  loader: async ({ params, deps }) => {
     const product = await getProductBySlug({ data: { slug: params.slug } });
     if (!product) throw notFound();
+    if (
+      params.slug === "pure-virgin-coconut-oil" &&
+      deps.size === "30ml" &&
+      !product.variants.some((variant) => variant.name === "30ml")
+    ) {
+      throw redirect({
+        to: "/products/$slug",
+        params: { slug: "cold-pressed-coconut-oil-card" },
+        search: { size: "30ml" },
+      });
+    }
     return product;
   },
   head: ({ loaderData }) => {
@@ -158,32 +170,34 @@ function ProductPage() {
               </p>
 
               {/* Size */}
-              <fieldset className="mt-8">
-                <legend className="text-[11px] font-bold uppercase tracking-[0.22em] text-ink">
-                  Size: <span className="font-medium text-subtle">{variant.name}</span>
-                </legend>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {product.variants.map((v) => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      aria-pressed={v.id === variant.id}
-                      onClick={() =>
-                        navigate({ search: { size: v.name }, replace: true, resetScroll: false })
-                      }
-                      className={
-                        "min-w-20 border px-4 py-3 text-[12px] font-medium uppercase tracking-[0.12em] transition-colors " +
-                        (v.id === variant.id
-                          ? "border-ink bg-ink text-white"
-                          : "border-hairline text-ink hover:border-ink") +
-                        (v.stock <= 0 ? " line-through opacity-50" : "")
-                      }
-                    >
-                      {v.name}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
+              {variant.sizeMl !== null && (
+                <fieldset className="mt-8">
+                  <legend className="text-[11px] font-bold uppercase tracking-[0.22em] text-ink">
+                    Size: <span className="font-medium text-subtle">{variant.name}</span>
+                  </legend>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {product.variants.map((v) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        aria-pressed={v.id === variant.id}
+                        onClick={() =>
+                          navigate({ search: { size: v.name }, replace: true, resetScroll: false })
+                        }
+                        className={
+                          "min-w-20 border px-4 py-3 text-[12px] font-medium uppercase tracking-[0.12em] transition-colors " +
+                          (v.id === variant.id
+                            ? "border-ink bg-ink text-white"
+                            : "border-hairline text-ink hover:border-ink") +
+                          (v.stock <= 0 ? " line-through opacity-50" : "")
+                        }
+                      >
+                        {v.name}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
 
               {/* Availability */}
               <p className="mt-5 text-[12.5px]" aria-live="polite">

@@ -19,7 +19,12 @@ export const Route = createFileRoute("/checkout/verify")({
   loaderDeps: ({ search }) => ({ reference: search.reference ?? search.trxref }),
   loader: async ({ deps: { reference } }) => {
     if (!reference || !/^[A-Za-z0-9-]{6,80}$/.test(reference)) return { outcome: "not_found" as const, order: null };
-    return confirmPayment({ data: { reference } });
+    try {
+      return await confirmPayment({ data: { reference } });
+    } catch (error) {
+      console.error("[checkout] confirmation unavailable", error);
+      return { outcome: "unavailable" as const, order: null };
+    }
   },
   head: () => ({ meta: [{ title: "Order Status — JASDA Stores" }, { name: "robots", content: "noindex" }] }),
   component: VerifyPage,
@@ -29,19 +34,34 @@ function VerifyPage() {
   const { outcome, order } = Route.useLoaderData();
   const search = Route.useSearch();
   const reference = search.reference ?? search.trxref;
-  const { clear } = useCart();
+  const { clear, ready } = useCart();
   const router = useRouter();
 
   useEffect(() => {
-    if (outcome === "paid") clear();
-  }, [outcome, clear]);
+    if (outcome === "paid" && order && ready) clear();
+  }, [outcome, order?.order_number, ready, clear]);
 
-  // Bank transfers can take a moment — re-check a few times.
   useEffect(() => {
     if (outcome !== "pending") return;
-    const t = setTimeout(() => router.invalidate(), 5000);
-    return () => clearTimeout(t);
-  }, [outcome, router]);
+    let cancelled = false;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const check = async () => {
+      attempts += 1;
+      try {
+        await router.invalidate();
+      } finally {
+        if (!cancelled && attempts < 12) timer = setTimeout(check, 5000);
+      }
+    };
+
+    timer = setTimeout(check, 5000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [outcome, reference, router]);
 
   return (
     <SiteLayout>
@@ -65,13 +85,24 @@ function VerifyPage() {
                 </p>
               ) : null}
             </>
-          ) : outcome === "pending" ? (
+          ) : outcome === "pending" || outcome === "unavailable" ? (
             <>
               <Clock className="mx-auto h-10 w-10 text-subtle" strokeWidth={1.5} />
-              <h1 className="mt-4 font-serif text-3xl text-ink">Confirming your payment…</h1>
+              <h1 className="mt-4 font-serif text-3xl text-ink">
+                {outcome === "pending" ? "Confirming your payment…" : "Payment status temporarily unavailable"}
+              </h1>
               <p className="mt-3 text-[14px] text-subtle">
-                This can take a minute for bank transfers. This page will update automatically.
+                {outcome === "pending"
+                  ? "Bank transfers can take a moment. We’ll check again automatically for up to a minute."
+                  : "Check the status again using the same payment reference."}
               </p>
+              <button
+                type="button"
+                onClick={() => void router.invalidate()}
+                className="mt-4 text-[13px] font-medium text-brand-deep underline underline-offset-4"
+              >
+                Check payment status
+              </button>
             </>
           ) : outcome === "failed" || outcome === "abandoned" ? (
             <>
@@ -88,6 +119,13 @@ function VerifyPage() {
               >
                 Back to Checkout
               </Link>
+            </>
+          ) : outcome === "problem" ? (
+            <>
+              <h1 className="font-serif text-3xl text-ink">Your payment needs review</h1>
+              <p className="mt-3 text-[14px] text-subtle">
+                Send us your receipt on WhatsApp so we can check it against your order.
+              </p>
             </>
           ) : (
             <>
@@ -121,7 +159,7 @@ function VerifyPage() {
                   <dd>{formatNaira(order.delivery_fee_kobo)}</dd>
                 </div>
                 <div className="flex justify-between pt-1 text-[15px] font-medium text-ink">
-                  <dt>Total paid</dt>
+                  <dt>{outcome === "paid" ? "Total paid" : "Order total"}</dt>
                   <dd>{formatNaira(order.total_kobo)}</dd>
                 </div>
               </dl>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Lock } from "lucide-react";
@@ -10,6 +10,9 @@ import { formatNaira } from "@/lib/money";
 
 const OTHER = "other";
 const WHATSAPP = (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined) ?? "2348170917228";
+const TRANSFER_WHATSAPP =
+  (import.meta.env.VITE_TRANSFER_WHATSAPP_NUMBER as string | undefined)?.replace(/\D/g, "") ||
+  WHATSAPP.replace(/\D/g, "");
 
 export const Route = createFileRoute("/checkout/")({
   loader: async () => {
@@ -32,12 +35,8 @@ function CheckoutPage() {
   const { lines, subtotalKobo, ready } = useCart();
   const start = useServerFn(startCheckout);
 
-  const [zoneId, setZoneId] = useState<string>(zones[0]?.id ?? OTHER);
-  // If zones arrive after first render (e.g. after a retry), pre-select the first one.
-  useEffect(() => {
-    if (zoneId === OTHER && zones.length > 0 && !zones.some((z) => z.id === zoneId)) setZoneId(zones[0].id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zones]);
+  const [selectedZoneId, setSelectedZoneId] = useState<string>();
+  const zoneId = selectedZoneId ?? zones[0]?.id ?? OTHER;
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -101,9 +100,19 @@ function CheckoutPage() {
     setSubmitting(false);
   }
 
+  const orderItems = lines.map((line) => {
+    const name = line.variantName === "SheaCoco"
+      ? line.productName
+      : `${line.productName} ${line.variantName}`;
+    return `• ${name} × ${line.qty}`;
+  }).join("\n");
+  const transferText = encodeURIComponent(
+    `Hello JASDA, I'm sending the bank transfer receipt for this order.\n\n${orderItems}\n\nDelivery: ${zone ? `${zone.name}, ${zone.state}` : "Outside the listed areas"}`,
+  );
+
   const whatsappText = encodeURIComponent(
     `Hello JASDA, I'd like to order for delivery outside Jos:\n` +
-      lines.map((l) => `• ${l.productName} ${l.variantName} × ${l.qty}`).join("\n"),
+      orderItems,
   );
 
   return (
@@ -147,14 +156,14 @@ function CheckoutPage() {
               ) : null}
               <div className="space-y-2">
                 {zones.map((z) => (
-                  <ZoneOption key={z.id} checked={zoneId === z.id} onSelect={() => setZoneId(z.id)}>
+                  <ZoneOption key={z.id} checked={zoneId === z.id} onSelect={() => setSelectedZoneId(z.id)}>
                     <span>
                       {z.name}, {z.state}
                     </span>
                     <span className="font-medium">{formatNaira(z.feeKobo)}</span>
                   </ZoneOption>
                 ))}
-                <ZoneOption checked={zoneId === OTHER} onSelect={() => setZoneId(OTHER)}>
+                <ZoneOption checked={zoneId === OTHER} onSelect={() => setSelectedZoneId(OTHER)}>
                   <span>Somewhere else in Nigeria</span>
                   <span className="text-subtle">Arranged on WhatsApp</span>
                 </ZoneOption>
@@ -163,7 +172,7 @@ function CheckoutPage() {
               {zone ? (
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <Field name="state" label="State" defaultValue={zone.state} readOnly />
-                  <Field name="city" label="City / area" defaultValue={zone.name} autoComplete="address-level2" error={errors.city} />
+                  <Field key={zone.id} name="city" label="City / area" defaultValue={zone.name} autoComplete="address-level2" error={errors.city} />
                   <div className="sm:col-span-2">
                     <Field
                       name="address"
@@ -225,6 +234,28 @@ function CheckoutPage() {
                 </p>
               </>
             ) : null}
+            <div className="mt-6 border border-hairline bg-cream p-5">
+              <h2 className="font-serif text-xl text-ink">Bank transfer</h2>
+              <dl className="mt-3 space-y-2 text-[13px]">
+                <Row label="Bank" value="OPay" />
+                <Row label="Account number" value="8170917228" />
+                <Row label="Account name" value="Joy Asabshaamu Danladi" />
+              </dl>
+              <p className="mt-3 text-[13px] leading-relaxed text-subtle">
+                {zone
+                  ? "Confirm the final total with JASDA before transferring."
+                  : "Confirm your delivery fee and final total with JASDA before transferring."}{" "}
+                After payment, attach your transfer receipt in WhatsApp so we can confirm your order.
+              </p>
+              <a
+                href={`https://wa.me/${TRANSFER_WHATSAPP}?text=${transferText}`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-block text-[13px] font-medium text-brand-deep underline underline-offset-4 hover:text-ink"
+              >
+                Send receipt on WhatsApp (+{TRANSFER_WHATSAPP})
+              </a>
+            </div>
           </form>
 
           {/* Summary */}
