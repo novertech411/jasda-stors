@@ -9,22 +9,22 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ShopRouteImport } from './routes/shop'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ShopRouteImport } from './routes/shop'
 import { Route as CheckoutIndexRouteImport } from './routes/checkout/index'
-import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as CheckoutVerifyRouteImport } from './routes/checkout/verify'
-import { Route as ApiReceiptReferenceRouteImport } from './routes/api/receipt.$reference'
+import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as ApiPaystackWebhookRouteImport } from './routes/api/paystack/webhook'
+import { Route as ApiReceiptReferenceRouteImport } from './routes/api/receipt.$reference'
 
-const ShopRoute = ShopRouteImport.update({
-  id: '/shop',
-  path: '/shop',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopRoute = ShopRouteImport.update({
+  id: '/shop',
+  path: '/shop',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutIndexRoute = CheckoutIndexRouteImport.update({
@@ -32,24 +32,24 @@ const CheckoutIndexRoute = CheckoutIndexRouteImport.update({
   path: '/checkout/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProductsSlugRoute = ProductsSlugRouteImport.update({
-  id: '/products/$slug',
-  path: '/products/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CheckoutVerifyRoute = CheckoutVerifyRouteImport.update({
   id: '/checkout/verify',
   path: '/checkout/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiReceiptReferenceRoute = ApiReceiptReferenceRouteImport.update({
-  id: '/api/receipt/$reference',
-  path: '/api/receipt/$reference',
+const ProductsSlugRoute = ProductsSlugRouteImport.update({
+  id: '/products/$slug',
+  path: '/products/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPaystackWebhookRoute = ApiPaystackWebhookRouteImport.update({
   id: '/api/paystack/webhook',
   path: '/api/paystack/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReceiptReferenceRoute = ApiReceiptReferenceRouteImport.update({
+  id: '/api/receipt/$reference',
+  path: '/api/receipt/$reference',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -123,18 +123,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/shop': {
-      id: '/shop'
-      path: '/shop'
-      fullPath: '/shop'
-      preLoaderRoute: typeof ShopRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shop': {
+      id: '/shop'
+      path: '/shop'
+      fullPath: '/shop'
+      preLoaderRoute: typeof ShopRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout/': {
@@ -144,13 +144,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/products/$slug': {
-      id: '/products/$slug'
-      path: '/products/$slug'
-      fullPath: '/products/$slug'
-      preLoaderRoute: typeof ProductsSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/checkout/verify': {
       id: '/checkout/verify'
       path: '/checkout/verify'
@@ -158,11 +151,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/receipt/$reference': {
-      id: '/api/receipt/$reference'
-      path: '/api/receipt/$reference'
-      fullPath: '/api/receipt/$reference'
-      preLoaderRoute: typeof ApiReceiptReferenceRouteImport
+    '/products/$slug': {
+      id: '/products/$slug'
+      path: '/products/$slug'
+      fullPath: '/products/$slug'
+      preLoaderRoute: typeof ProductsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/paystack/webhook': {
@@ -170,6 +163,13 @@ declare module '@tanstack/react-router' {
       path: '/api/paystack/webhook'
       fullPath: '/api/paystack/webhook'
       preLoaderRoute: typeof ApiPaystackWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/receipt/$reference': {
+      id: '/api/receipt/$reference'
+      path: '/api/receipt/$reference'
+      fullPath: '/api/receipt/$reference'
+      preLoaderRoute: typeof ApiReceiptReferenceRouteImport
       parentRoute: typeof rootRouteImport
     }
   }

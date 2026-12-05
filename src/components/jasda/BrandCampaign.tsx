@@ -1,39 +1,56 @@
-import { ArrowRight } from "lucide-react";
-import { PlaceholderVisual } from "./PlaceholderVisual";
+import modelsCampaignImg from "@/assets/newassests /3 models holding tubs amd bottles-3.webp";
 
 export function BrandCampaign() {
   return (
-    <section className="w-full bg-espresso text-white">
-      <div className="mx-auto grid max-w-[1360px] items-center gap-10 px-5 py-16 md:px-10 md:py-24 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <span className="text-[11px] font-bold uppercase tracking-[0.26em] text-brand">
-            Campaign 2026
-          </span>
-          <h2 className="mt-4 font-display text-5xl leading-[0.96] uppercase tracking-[0.02em] text-white md:text-6xl lg:text-7xl">
-            Pure Moisture.{" "}
-            <span className="block text-brand">Zero Compromise.</span>
-          </h2>
-          <p className="mt-5 max-w-md text-[14px] leading-relaxed text-white/75">
-            From post-shower body glazing to overnight scalp therapy, discover how one pure
-            botanical oil replaces half your shelf.
-          </p>
-          <a
-            href="/shop"
-            className="mt-8 inline-flex items-center gap-3 bg-brand px-8 py-4 text-[11px] font-bold uppercase tracking-[0.22em] text-ink transition-colors hover:bg-white"
-          >
-            Explore Best Sellers
-            <ArrowRight className="h-3.5 w-3.5" />
-          </a>
-        </div>
+    <section className="w-full bg-sand pt-16 pb-16 text-ink md:pt-24 md:pb-24">
+      {/* Centered Editorial Header */}
+      <div className="mx-auto max-w-2xl px-5 text-center md:px-10">
+        <h2 className="font-sans text-3xl leading-[1.15] font-bold tracking-tight text-brand-deep sm:text-4xl md:text-[42px]">
+          This Is What The New Standard Looks Like
+        </h2>
+        <p className="mt-3 font-sans text-lg font-bold text-ink sm:text-xl">
+          Meet The Only Cold-Pressed Oil You&apos;ll Ever Need
+        </p>
+        <p className="mt-4 text-[14px] leading-relaxed text-subtle sm:text-[15px]">
+          Our bestselling botanical collection is where better skin and hair care begins.
+        </p>
+      </div>
 
-        <div className="lg:col-span-7">
-          <PlaceholderVisual
-            label="FULL-WIDTH CAMPAIGN · 16:9"
-            sublabel="Brand Film / Editorial Still"
-            aspect="aspect-[16/9]"
-            tone="espresso"
-          />
+      {/* Full-Width Cropped Image */}
+      <div className="relative mt-8 w-full overflow-hidden md:mt-10">
+        <img
+          src={modelsCampaignImg}
+          alt="Three models holding JASDA cold-pressed coconut oil tubs and bottles"
+          className="block h-auto w-full origin-top scale-[1.03] object-cover object-top"
+        />
+      </div>
+
+      {/* Overlapping White Callout Card */}
+      <div className="relative z-10 mx-auto -mt-16 max-w-md px-5 sm:-mt-24 sm:max-w-lg">
+        <div className="border border-hairline bg-background px-6 py-6 text-center shadow-xs sm:px-8 sm:py-7">
+          <p className="text-[13.5px] leading-relaxed text-ink/85 sm:text-[15px]">
+            Your skin and scalp naturally thrive on pure, unrefined nutrients—which is why every
+            JASDA bottle is cold-pressed with{" "}
+            <strong className="font-semibold text-brand-deep">
+              100% plant-powered, chemical-free coconut oil
+            </strong>{" "}
+            that works with your body instead of against it.
+          </p>
         </div>
+      </div>
+
+      {/* Closing Line */}
+      <div className="mx-auto mt-10 max-w-xl px-5 text-center">
+        <p className="text-[14px] leading-relaxed text-ink/85 sm:text-[15px]">
+          When your skin and hair get the nourishment they were designed for,{" "}
+          <strong className="font-semibold text-brand-deep">
+            feeling soft, radiant, and confident becomes your everyday
+          </strong>
+          —not your occasional.
+        </p>
+        <p className="mt-5 text-[14px] font-medium text-ink">
+          Find the formula that&apos;s right for you.
+        </p>
       </div>
     </section>
   );

@@ -1,11 +1,20 @@
-import { PlaceholderVisual } from "./PlaceholderVisual";
+import tubeAndBottlesImg from "@/assets/newassests /tubeandbottles.webp";
 
 export function EditorialIntro() {
   return (
-    <section id="editorial-intro" className="relative bg-cream pt-16 pb-20 md:pt-24 md:pb-28">
-      <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 md:px-10 lg:grid-cols-12 lg:gap-14">
-        {/* Left Editorial Narrative */}
-        <div className="lg:col-span-6">
+    <section id="editorial-intro" className="relative bg-cream pt-12 pb-20 md:pt-24 md:pb-28">
+      <div className="mx-auto grid max-w-[1200px] items-center gap-10 lg:grid-cols-12 lg:gap-14 lg:px-10">
+        {/* Product Visual — Full-Width Edge-to-Edge on Mobile, Before Text */}
+        <div className="w-full overflow-hidden lg:order-2 lg:col-span-6">
+          <img
+            src={tubeAndBottlesImg}
+            alt="JASDA cold-pressed coconut oil tubs and bottles"
+            className="block h-auto w-full scale-[1.15] object-cover"
+          />
+        </div>
+
+        {/* Editorial Narrative */}
+        <div className="px-5 md:px-10 lg:order-1 lg:col-span-6 lg:px-0">
           <h2 className="font-sans text-3xl leading-[1.15] font-bold tracking-tight text-ink sm:text-4xl md:text-[40px]">
             We&apos;ve Been Told To Care For Every Part Of Our Body...
             <span className="mt-1 block font-serif font-semibold text-brand-deep">
@@ -29,16 +38,6 @@ export function EditorialIntro() {
               So we did what everyone else did—and settled for whatever was already on the shelf.
             </p>
           </div>
-        </div>
-
-        {/* Right Product / Editorial Visual */}
-        <div className="lg:col-span-6">
-          <PlaceholderVisual
-            label="EDITORIAL PRODUCT GROUP · 4:3"
-            sublabel="Cold-Pressed Virgin Coconut Oil Trio"
-            aspect="aspect-[4/3]"
-            tone="sand"
-          />
         </div>
       </div>
 

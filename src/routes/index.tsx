@@ -12,6 +12,7 @@ import { SiteLayout } from "@/components/jasda/SiteLayout";
 import { SocialGallery } from "@/components/jasda/SocialGallery";
 import { SupportersMarquee } from "@/components/jasda/SupportersMarquee";
 import { loadCatalogueSafely, toItems } from "@/lib/catalogue";
+import { VisionBoardModal } from "@/components/jasda/VisionBoardModal";
 
 export const Route = createFileRoute("/")({
   loader: () => loadCatalogueSafely(),
@@ -29,6 +30,7 @@ function Index() {
 
   return (
     <SiteLayout>
+      <VisionBoardModal />
       <HeroCampaign />
       <SupportersMarquee />
       <EditorialIntro />
