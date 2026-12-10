@@ -2,7 +2,7 @@
 
 Ecommerce site for **JASDA Stores**, a Nigerian brand selling cold-pressed coconut oil and a shea/coconut blend, based in **Jos, Plateau State**. Customers browse, add to a bag, check out as guests and pay with **Paystack** in **NGN**. A paid order gets a verified PDF receipt.
 
-- Production: https://jasda-stors.vercel.app (Vercel)
+- Production: https://www.jasda.ng (Vercel; `jasda.ng` redirects to `www`; old https://jasda-stors.vercel.app still works)
 - Database / storage: Supabase project `iwjvpzxueobqwdxovclf`
 - Business contact (WhatsApp): `2348170917228`
 
@@ -185,7 +185,7 @@ See `.env.example`. `.env.local` is gitignored, as are `.env*` and `.vercel/`. *
 | `DATABASE_URL` | local only | Supabase **transaction pooler** URL (port 6543), only for `db:migrate` and read-only checks. Set locally |
 | `PAYSTACK_SECRET_KEY`, `VITE_PAYSTACK_PUBLIC_KEY` | server / public | **test keys** (`sk_test_`/`pk_test_`) until go-live |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | server | optional. `EMAIL_FROM` must be on a domain verified in Resend |
-| `SITE_URL` | server | public origin for callbacks, emails and receipts (e.g. `https://jasda-stors.vercel.app`). Falls back to the request origin |
+| `SITE_URL` | server | public origin for callbacks, emails and receipts: `https://www.jasda.ng`. Read only via `siteOrigin()` (`src/lib/site-url.ts`), which tolerates a missing `https://`. Falls back to the request origin |
 | `VITE_WHATSAPP_NUMBER` | public | `2348170917228` |
 | `VITE_SITE_URL` | public | legacy, mostly unused |
 
