@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import {
   BarChart3,
   LayoutDashboard,
+  Link2,
   LogOut,
   Menu,
   Package,
@@ -30,6 +31,13 @@ const NAV: NavItem[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, ready: true },
   { to: "/admin/orders", label: "Orders", icon: ShoppingBag, ready: true },
   { to: "/admin/customers", label: "Customers", icon: Users, ready: true, perm: "orders.view" },
+  {
+    to: "/admin/sales-links",
+    label: "Sales links",
+    icon: Link2,
+    ready: true,
+    perm: "saleslinks.manage",
+  },
   { to: "/admin/products", label: "Products", icon: Package, ready: true, perm: "orders.view" },
   {
     to: "/admin/sales/new",

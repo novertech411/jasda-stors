@@ -19,8 +19,8 @@ export const Route = createFileRoute("/api/receipt/$reference")({
         if (!data)
           return new Response("Receipt not available — payment not confirmed.", { status: 404 });
 
-        const origin = process.env.SITE_URL || new URL(request.url).origin;
-        const pdf = await buildReceiptPdf(data, `${origin}/checkout/verify?reference=${reference}`);
+        const verifyUrl = new URL(`/r/${reference}`, process.env.SITE_URL || request.url);
+        const pdf = await buildReceiptPdf(data, verifyUrl.href);
         const download = new URL(request.url).searchParams.get("download") !== "0";
 
         return new Response(
@@ -31,6 +31,7 @@ export const Route = createFileRoute("/api/receipt/$reference")({
               "Content-Disposition": `${download ? "attachment" : "inline"}; filename="JASDA-Receipt-${data.order_number}.pdf"`,
               "Cache-Control": "private, no-store",
               "X-Robots-Tag": "noindex",
+              "Referrer-Policy": "no-referrer",
             },
           },
         );

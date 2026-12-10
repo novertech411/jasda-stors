@@ -63,6 +63,10 @@ Paystack ──webhook──▶ /api/paystack/webhook
 | `src/server/supabase-admin.ts` | `getSupabaseAdmin()`: secret-key client. **Server only** |
 | `src/server/orders.ts` | `createOrderAndStartPayment`, `verifyAndSettle`, `getOrderSummary`, `getReceiptData` |
 | `src/server/paystack.ts` | `initializeTransaction`, `verifyTransaction`, `isValidWebhookSignature` |
+| `src/routes/r.$reference.tsx` | Paid public receipt by unguessable reference, with PDF, PNG and WhatsApp sharing |
+| `src/components/sales/` | Shared admin and sales-link form and receipt actions |
+| `src/routes/admin/sales-links.tsx` | Owner/admin link creation, PIN changes and revocation |
+| `src/routes/sell.$token.tsx`, `src/server/sell.ts` | PIN unlock and session-scoped sales, stock, and masked customer search |
 | `src/server/receipt.ts` | `buildReceiptPdf()` (pdf-lib, A5-ish, brand colours) |
 | `src/server/email.ts`, `receipt-email.ts` | Resend sender + "email the receipt once per order" |
 | `src/components/jasda/` | Storefront UI: `SiteLayout`, `Navbar`, `Footer`, `ProductCard`, `CartDrawer`, homepage sections, `VisionBoardModal` |
@@ -125,7 +129,7 @@ Postgres functions (callable only by `service_role`):
 |---|---|
 | 0001 – 0004 | ✅ recorded in `_migrations` |
 | 0005_receipt_email, 0006_current_catalogue, 0007_admin_orders | ✅ applied and recorded |
-| 0008 – 0011 (inventory, cost-price grants, delete_product, customer insights + consent) | ✅ applied and recorded |
+| 0008 – 0012 (inventory, cost-price grants, delete_product, customer insights + consent, sales link) | ✅ applied and recorded |
 
 `DATABASE_URL` is set and works, so `npm run db:migrate` applies new files. It must be the **transaction pooler** host `aws-1-eu-west-1.pooler.supabase.com:6543` with user `postgres.iwjvpzxueobqwdxovclf`. The direct `db.…supabase.co` host is IPv6-only and fails from the dev machine.
 
@@ -162,9 +166,13 @@ Invariants (don't break them):
 - Never change stock except through `adjust_stock`.
 - Keep payment status and fulfilment status separate.
 
+## Sales links
+
+Owner/admin users create secret sales URLs and set a 6-digit PIN. The server displays the URL once. Supabase stores only token and PIN hashes, checks the PIN, and locks the link for 15 minutes after five incorrect attempts. A successful unlock issues a 12-hour HttpOnly, SameSite=Strict cookie (Secure in production). Every sale and customer search checks the session through an RPC. The link can see masked customer search results and record at list price with current zone fees. Changing the PIN or disabling the link invalidates its sessions.
+
 ## Receipts
 
-`GET /api/receipt/<payment_reference>` returns a PDF only when `payment_status = 'successful'`. The random part of the reference makes the link unguessable. The receipt carries a "Verify this receipt" link back to `/checkout/verify`. Unpaid or unknown references return 404.
+`GET /api/receipt/<payment_reference>` returns a PDF only when `payment_status = 'successful'`. The random part of the reference makes the link unguessable. The receipt links to `/r/$reference`, which shows the paid receipt and supports PDF, PNG, and WhatsApp sharing. Unpaid or unknown references return 404.
 
 ## Environment variables
 
@@ -202,7 +210,7 @@ Note: `.env` parsing breaks on a space after `=`; keep `KEY=value`.
 Done: catalogue from the DB, shop/search/filter/sort, product page, persistent cart, guest checkout, Paystack (init / verify / webhook / idempotency / stock commit), order + payment records, PDF receipts, receipt email code (inactive).
 
 Next:
-1. **Admin.** Implemented login, dashboard, order management, products and categories, variants and images, inventory adjustments and movement history, and manual sales with receipts. Products also contains the stock controls and history. Product visibility uses On site and Hidden, and products with history can be hidden. Checkout and Record a sale capture optional customer insights and separate opt-ins. The Customers area tracks returning customers and consent changes. The storefront shows a NEW badge and launch banner until the product’s end date. Next:
+1. **Admin.** Implemented login, dashboard, order management, products and categories, variants and images, inventory adjustments and movement history, and manual sales with receipts. Products also contains the stock controls and history. Product visibility uses On site and Hidden, and products with history can be hidden. Checkout and Record a sale capture optional customer insights and separate opt-ins. The Customers area tracks returning customers and consent changes. The shared sale form supports customer selection, branded receipts, and restricted PIN-protected sales links. The storefront shows a NEW badge and launch banner until the product’s end date. Next:
    - Accounting: an expenses table, then monthly sales / COGS / expenses / profit by product, channel and payment method, plus CSV.
    - Discount codes only: % or ₦ off, expiry, usage limits, validated server-side at checkout.
 
@@ -221,7 +229,7 @@ Next:
 
 ## Working with Codex
 
-Claude plans and builds the DB layer; Codex implements UI and server functions from a brief. Codex reads `AGENTS.md` (rules) and the current brief in `docs/codex/` (phases 2 + 2b done; now `phase-3-customer-insights.md`: checkout questions, consent, customers). Review Codex's diff against the brief's acceptance checks before committing.
+Claude plans and builds the DB layer; Codex implements UI and server functions from a brief. Codex reads `AGENTS.md` (rules) and the current brief in `docs/codex/` (phases 2–3 done; now `phase-4-sale-flow-receipt-sales-link.md`). Review Codex's diff against the brief's acceptance checks before committing.
 
 ## Gotchas
 

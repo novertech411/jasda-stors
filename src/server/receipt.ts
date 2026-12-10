@@ -1,195 +1,165 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-
-import iconDataUrl from "@/assets/jasda-icon.png?inline";
-
-import { manualPaymentLabels } from "@/lib/admin/operations-input";
+import { PDFDocument, PDFName, PDFString, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import logoDataUrl from "@/assets/jasda-logo.png?inline";
 import { customerName } from "@/lib/admin/order-display";
+import { receiptDate, receiptPaymentLabel } from "@/lib/receipt-display";
 import type { ReceiptData } from "./orders";
 
-// Brand tokens (match src/styles.css)
 const INK = rgb(0x14 / 255, 0x14 / 255, 0x13 / 255);
 const SUBTLE = rgb(0x6e / 255, 0x6a / 255, 0x63 / 255);
 const HAIRLINE = rgb(0xe5 / 255, 0xe0 / 255, 0xd5 / 255);
 const GOLD = rgb(0xeb / 255, 0xb9 / 255, 0x22 / 255);
 const CREAM = rgb(0xfa / 255, 0xf8 / 255, 0xf3 / 255);
 
-// Standard PDF fonts can't draw "₦", so amounts are written as "NGN 2,500".
 function ngn(kobo: number) {
-  return (
-    "NGN " +
-    (kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-  );
+  return "NGN " + (kobo / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 }
 
-function lagosTime(iso: string) {
-  return new Date(iso).toLocaleString("en-NG", {
-    timeZone: "Africa/Lagos",
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+function safe(value: string) {
+  return value.replace(/[^\x20-\x7E\xA0-\xFF]/g, "");
 }
 
-/** Strip characters the standard (WinAnsi) fonts can't encode, so odd input never crashes a receipt. */
-function safe(text: string) {
-  return text.replace(/[^\x20-\x7E\xA0-\xFF]/g, "");
+function wrap(value: string, font: PDFFont, size: number, width: number) {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of safe(value).split(/\s+/)) {
+    const candidate = line ? line + " " + word : word;
+    if (font.widthOfTextAtSize(candidate, size) <= width) {
+      line = candidate;
+      continue;
+    }
+    if (line) lines.push(line);
+    line = "";
+    for (const char of word) {
+      if (font.widthOfTextAtSize(line + char, size) > width) {
+        lines.push(line);
+        line = "";
+      }
+      line += char;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
 export async function buildReceiptPdf(r: ReceiptData, verifyUrl: string): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
+  const date = r.paid_at!;
   pdf.setTitle(`JASDA Stores receipt ${r.order_number}`);
   pdf.setAuthor("JASDA Stores");
-  pdf.setCreationDate(new Date(r.paid_at!));
-
-  const page = pdf.addPage([
-    420,
-    640 + (r.source === "manual" ? Math.max(0, r.items.length - 5) * 16 : 0),
-  ]); // A5-ish portrait, phone friendly
-  const { width, height } = page.getSize();
+  pdf.setCreationDate(new Date(date));
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const M = 32; // margin
+  const serif = await pdf.embedFont(StandardFonts.TimesRomanItalic);
+  const logo = await pdf.embedPng(Buffer.from(logoDataUrl.split(",")[1], "base64"));
 
-  const text = (
-    p: PDFPage,
-    s: string,
-    x: number,
-    y: number,
-    size: number,
-    f: PDFFont,
-    color = INK,
-  ) => p.drawText(safe(s), { x, y, size, font: f, color });
-  const right = (s: string, y: number, size: number, f: PDFFont, color = INK) =>
-    text(page, s, width - M - f.widthOfTextAtSize(safe(s), size), y, size, f, color);
+  const width = 420,
+    margin = 28,
+    rightEdge = width - margin;
+  const customer = [customerName(r.first_name, r.last_name), r.phone].filter(Boolean).join(" · ");
+  const address = r.address
+    ? [r.address, r.city].filter(Boolean).join(", ") +
+      (r.delivery_zone_name ? ` (${r.delivery_zone_name})` : "")
+    : null;
+  const metadata = [
+    { label: "Receipt no.", text: r.order_number as string },
+    { label: "Paid via", text: receiptPaymentLabel(r.source, r.payment_method, r.channel) },
+    { label: "Sold to", text: customer },
+    ...(address ? [{ label: "Deliver to", text: address }] : []),
+  ].map((row) => ({ ...row, lines: wrap(row.text, font, 9, 280) }));
+  const itemRows = r.items.map((item) => ({
+    ...item,
+    lines: wrap(`${item.product_name} (${item.variant_name})`, font, 9, 148),
+  }));
+  const metadataHeight = metadata.reduce(
+    (height, row) => height + Math.max(row.lines.length, 1) * 13,
+    0,
+  );
+  const itemHeight = itemRows.reduce(
+    (height, row) => height + Math.max(row.lines.length, 1) * 12 + 8,
+    0,
+  );
+  const height = Math.max(520, 330 + metadataHeight + itemHeight);
+  const page = pdf.addPage([width, height]);
+  const text = (value: string, x: number, y: number, size = 9, f = font, color = INK) =>
+    page.drawText(safe(value), { x, y, size, font: f, color });
+  const right = (value: string, x: number, y: number, size = 9, f = font, color = INK) =>
+    text(value, x - f.widthOfTextAtSize(safe(value), size), y, size, f, color);
   const rule = (y: number) =>
     page.drawLine({
-      start: { x: M, y },
-      end: { x: width - M, y },
+      start: { x: margin, y },
+      end: { x: rightEdge, y },
       thickness: 0.75,
       color: HAIRLINE,
     });
 
-  // Header band
-  page.drawRectangle({ x: 0, y: height - 92, width, height: 92, color: INK });
-  const icon = await pdf.embedPng(Buffer.from(iconDataUrl.split(",")[1], "base64"));
-  page.drawImage(icon, { x: M, y: height - 70, width: 44, height: 44 });
-  text(page, "JASDA STORES", M + 56, height - 44, 16, bold, rgb(1, 1, 1));
-  text(page, "Pure Cold-Pressed Coconut Oil", M + 56, height - 60, 9, font, GOLD);
-  right("RECEIPT", height - 44, 14, bold, GOLD);
-  right(r.order_number, height - 60, 9, font, rgb(1, 1, 1));
+  page.drawRectangle({ x: 0, y: 0, width, height, color: CREAM });
+  page.drawRectangle({ x: 0, y: height - 84, width, height: 84, color: INK });
+  page.drawImage(logo, { x: margin, y: height - 65, width: 112, height: 46 });
+  right("RECEIPT", rightEdge, height - 51, 20, bold, GOLD);
 
-  let y = height - 122;
-
-  // PAID stamp + meta
-  page.drawRectangle({ x: M, y: y - 6, width: 52, height: 20, color: GOLD });
-  text(page, "PAID", M + 12, y, 10, bold);
-  text(page, `Paid ${lagosTime(r.paid_at!)} (WAT)`, M + 64, y, 9, font, SUBTLE);
-  y -= 30;
-
-  const paidVia =
-    r.source === "manual"
-      ? (manualPaymentLabels[r.payment_method as keyof typeof manualPaymentLabels] ?? "Other")
-      : r.channel
-        ? `Paystack (${r.channel.replace(/_/g, " ")})`
-        : "Paystack";
-  const meta: [string, string][] = [
-    ["Receipt no.", r.order_number],
-    ["Payment ref.", r.payment_reference ?? ""],
-    ["Paid via", paidVia],
-  ];
-  for (const [k, v] of meta) {
-    text(page, k, M, y, 9, font, SUBTLE);
-    text(page, v, M + 80, y, 9, bold);
-    y -= 14;
+  let y = height - 113;
+  page.drawRectangle({ x: margin, y: y - 5, width: 48, height: 19, color: GOLD });
+  text("PAID", margin + 12, y, 10, bold);
+  right(`${receiptDate(date)} (WAT)`, rightEdge, y, 9, font, SUBTLE);
+  y -= 29;
+  for (const row of metadata) {
+    text(row.label, margin, y, 9, font, SUBTLE);
+    row.lines.forEach((line, index) => text(line, margin + 76, y - index * 13));
+    y -= Math.max(row.lines.length, 1) * 13;
   }
-  y -= 8;
 
-  // Customer / delivery
+  y -= 5;
   rule(y);
-  y -= 18;
-  text(page, r.address ? "BILLED & DELIVERED TO" : "SOLD TO", M, y, 8, bold, SUBTLE);
-  y -= 15;
-  text(page, customerName(r.first_name, r.last_name), M, y, 10, bold);
-  y -= 13;
-  for (const line of [r.phone, r.email, r.address, [r.city, r.state].filter(Boolean).join(", ")]) {
-    if (!line) continue;
-    // wrap long addresses
-    const words = safe(line).split(" ");
-    let current = "";
-    for (const w of words) {
-      const next = current ? `${current} ${w}` : w;
-      if (font.widthOfTextAtSize(next, 9) > width - 2 * M) {
-        text(page, current, M, y, 9, font, SUBTLE);
-        y -= 12;
-        current = w;
-      } else current = next;
-    }
-    if (current) {
-      text(page, current, M, y, 9, font, SUBTLE);
-      y -= 12;
-    }
-  }
-  y -= 8;
-
-  // Items
-  rule(y);
-  y -= 18;
-  text(page, "ITEM", M, y, 8, bold, SUBTLE);
-  text(page, "QTY", width - M - 150, y, 8, bold, SUBTLE);
-  right("AMOUNT", y, 8, bold, SUBTLE);
   y -= 16;
-  for (const it of r.items) {
-    text(page, `${it.product_name} (${it.variant_name})`, M, y, 9.5, font);
-    text(
-      page,
-      `${it.quantity} x ${ngn(it.unit_price_kobo)}`,
-      width - M - 150,
-      y,
-      8.5,
-      font,
-      SUBTLE,
-    );
-    right(ngn(it.line_total_kobo), y, 9.5, font);
-    y -= 16;
+  text("ITEM", margin, y, 8, bold, SUBTLE);
+  right("QTY", 211, y, 8, bold, SUBTLE);
+  right("PRICE", 294, y, 8, bold, SUBTLE);
+  right("AMOUNT", rightEdge, y, 8, bold, SUBTLE);
+  y -= 17;
+  for (const row of itemRows) {
+    row.lines.forEach((line, index) => text(line, margin, y - index * 12));
+    right(String(row.quantity), 211, y);
+    right(ngn(row.unit_price_kobo), 294, y);
+    right(ngn(row.line_total_kobo), rightEdge, y, 9, bold);
+    y -= Math.max(row.lines.length, 1) * 12 + 8;
   }
-  y -= 4;
-  rule(y);
-  y -= 18;
+  rule(y + 5);
+  y -= 14;
 
-  // Totals
   const totals: [string, number][] = [
     ["Subtotal", r.subtotal_kobo],
     [r.delivery_zone_name ? `Delivery (${r.delivery_zone_name})` : "Delivery", r.delivery_fee_kobo],
   ];
   if (r.discount_kobo > 0) totals.push(["Discount", -r.discount_kobo]);
-  for (const [k, v] of totals) {
-    text(page, k, M, y, 9.5, font, SUBTLE);
-    right(v < 0 ? `- ${ngn(-v)}` : ngn(v), y, 9.5, font);
-    y -= 15;
+  for (const [label, value] of totals) {
+    text(label, margin, y, 9, font, SUBTLE);
+    right(value < 0 ? "- " + ngn(-value) : ngn(value), rightEdge, y);
+    y -= 14;
   }
-  y -= 14;
-  page.drawRectangle({ x: M, y: y - 10, width: width - 2 * M, height: 28, color: CREAM });
-  text(page, "TOTAL PAID", M + 10, y, 10, bold);
-  right(ngn(r.total_kobo), y, 12, bold);
+  rule(y + 4);
+  y -= 13;
+  text("TOTAL", margin, y, 11, bold);
+  right(ngn(r.total_kobo), rightEdge, y, 13, bold);
+  y -= 23;
+  rule(y);
+  y -= 18;
 
-  // Footer
-  const fy = 58;
-  page.drawLine({
-    start: { x: M, y: fy + 26 },
-    end: { x: width - M, y: fy + 26 },
-    thickness: 0.75,
-    color: HAIRLINE,
-  });
-  text(page, "Thank you for shopping with JASDA Stores.", M, fy + 10, 9, bold);
-  text(
-    page,
-    "Questions? WhatsApp 0817 091 7228 and quote your receipt number.",
-    M,
-    fy - 4,
-    8,
-    font,
-    SUBTLE,
+  text("Thank you for choosing JASDA.", margin, y, 15, serif);
+  text("JASDA Stores · Jos, Plateau State", margin, y - 15, 9, font, SUBTLE);
+  text("WhatsApp +234 817 091 7228", margin, y - 28, 9, font, SUBTLE);
+  const url = new URL(verifyUrl);
+  text(url.host, margin, y - 41, 9, font, SUBTLE);
+  const verificationLabel = "Verify this receipt";
+  text(verificationLabel, margin, y - 54, 9, bold);
+  const annotation = pdf.context.register(
+    pdf.context.obj({
+      Type: "Annot",
+      Subtype: "Link",
+      Rect: [margin, y - 56, margin + bold.widthOfTextAtSize(verificationLabel, 9), y - 44],
+      Border: [0, 0, 0],
+      A: { Type: "Action", S: "URI", URI: PDFString.of(url.href) },
+    }),
   );
-  text(page, `Verify this receipt: ${verifyUrl}`, M, fy - 18, 7, font, SUBTLE);
-
+  page.node.set(PDFName.of("Annots"), pdf.context.obj([annotation]));
   return pdf.save();
 }

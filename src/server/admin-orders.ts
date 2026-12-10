@@ -120,7 +120,7 @@ export async function listOrders(query: OrderListQuery) {
   let req = db
     .from("orders")
     .select(
-      "id, order_number, first_name, last_name, email, phone, total_kobo, payment_status, status, source, payment_method, delivery_zone_name, created_at, needs_attention, recorded_by, creation:order_events(actor_email)",
+      "id, order_number, first_name, last_name, email, phone, total_kobo, payment_status, status, source, payment_method, delivery_zone_name, created_at, needs_attention, recorded_by, sales_link:sales_links(name), creation:order_events(actor_email)",
       { count: "exact" },
     )
     .eq("creation.kind", "created")
@@ -144,10 +144,11 @@ export async function listOrders(query: OrderListQuery) {
   if (error) throw new Error(error.message);
   const emails = new Map<string, Promise<string | null>>();
   const orders = await Promise.all(
-    (data ?? []).map(async ({ creation, ...order }) => {
+    (data ?? []).map(async ({ creation, sales_link, ...order }) => {
+      const salesLinkName = (sales_link as unknown as { name: string } | null)?.name ?? null;
       const eventEmail = creation[0]?.actor_email;
       if (eventEmail || !order.recorded_by)
-        return { ...order, recordedByEmail: eventEmail ?? null };
+        return { ...order, salesLinkName, recordedByEmail: eventEmail ?? null };
       const id = order.recorded_by as string;
       if (!emails.has(id)) {
         emails.set(
@@ -155,7 +156,7 @@ export async function listOrders(query: OrderListQuery) {
           db.auth.admin.getUserById(id).then(({ data }) => data.user?.email ?? null),
         );
       }
-      return { ...order, recordedByEmail: (await emails.get(id)) ?? null };
+      return { ...order, salesLinkName, recordedByEmail: (await emails.get(id)) ?? null };
     }),
   );
   return { orders, total: count ?? 0, page, pageSize: PAGE_SIZE };
@@ -168,7 +169,7 @@ export async function getOrderDetail(id: string) {
     .select(
       `*, items:order_items(id, product_name, variant_name, sku, unit_price_kobo, quantity, line_total_kobo),
        payments(reference, status, channel, amount_kobo, gateway_response, paid_at, created_at),
-       events:order_events(kind, from_value, to_value, note, actor_email, created_at)`,
+       sales_link:sales_links(name), events:order_events(kind, from_value, to_value, note, actor_email, created_at)`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -197,7 +198,9 @@ export async function getOrderDetail(id: string) {
     if (error) throw error;
     isFirstOrder = earlier.length === 0;
   }
-  return { ...data, recordedByEmail, isFirstOrder };
+  const { sales_link, ...detail } = data;
+  const salesLinkName = (sales_link as unknown as { name: string } | null)?.name ?? null;
+  return { ...detail, recordedByEmail, salesLinkName, isFirstOrder };
 }
 
 /** Statuses staff may set once an order is paid. Cancel/refund need orders.cancel. */

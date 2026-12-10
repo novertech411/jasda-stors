@@ -16,6 +16,7 @@ const PERMISSIONS = {
   "orders.fulfil": ["owner", "admin", "staff"], // processing → delivered
   "orders.cancel": ["owner", "admin"], // cancel / refund (returns stock)
   "sales.view": ["owner", "admin"], // revenue figures
+  "saleslinks.manage": ["owner", "admin"],
   "sales.record": ["owner", "admin", "staff"],
   "inventory.adjust": ["owner", "admin", "staff"],
   "products.edit": ["owner", "admin"],

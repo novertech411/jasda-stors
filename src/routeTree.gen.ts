@@ -14,10 +14,13 @@ import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminSalesLinksRouteImport } from './routes/admin/sales-links'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as CheckoutIndexRouteImport } from './routes/checkout/index'
 import { Route as CheckoutVerifyRouteImport } from './routes/checkout/verify'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
+import { Route as RReferenceRouteImport } from './routes/r.$reference'
+import { Route as SellTokenRouteImport } from './routes/sell.$token'
 import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customers/index'
 import { Route as AdminCustomersIdRouteImport } from './routes/admin/customers/$id'
 import { Route as AdminInventoryIndexRouteImport } from './routes/admin/inventory/index'
@@ -56,6 +59,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminSalesLinksRoute = AdminSalesLinksRouteImport.update({
+  id: '/sales-links',
+  path: '/sales-links',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/admin_/login',
   path: '/admin/login',
@@ -74,6 +82,16 @@ const CheckoutVerifyRoute = CheckoutVerifyRouteImport.update({
 const ProductsSlugRoute = ProductsSlugRouteImport.update({
   id: '/products/$slug',
   path: '/products/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RReferenceRoute = RReferenceRouteImport.update({
+  id: '/r/$reference',
+  path: '/r/$reference',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SellTokenRoute = SellTokenRouteImport.update({
+  id: '/sell/$token',
+  path: '/sell/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminCustomersIndexRoute = AdminCustomersIndexRouteImport.update({
@@ -142,9 +160,12 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/shop': typeof ShopRoute
+  '/admin/sales-links': typeof AdminSalesLinksRoute
   '/admin/login': typeof AdminLoginRoute
   '/checkout/verify': typeof CheckoutVerifyRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/r/$reference': typeof RReferenceRoute
+  '/sell/$token': typeof SellTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/checkout/': typeof CheckoutIndexRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
@@ -164,9 +185,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/privacy': typeof PrivacyRoute
   '/shop': typeof ShopRoute
+  '/admin/sales-links': typeof AdminSalesLinksRoute
   '/admin/login': typeof AdminLoginRoute
   '/checkout/verify': typeof CheckoutVerifyRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/r/$reference': typeof RReferenceRoute
+  '/sell/$token': typeof SellTokenRoute
   '/admin': typeof AdminIndexRoute
   '/checkout': typeof CheckoutIndexRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
@@ -188,9 +212,12 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/shop': typeof ShopRoute
+  '/admin/sales-links': typeof AdminSalesLinksRoute
   '/admin_/login': typeof AdminLoginRoute
   '/checkout/verify': typeof CheckoutVerifyRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/r/$reference': typeof RReferenceRoute
+  '/sell/$token': typeof SellTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/checkout/': typeof CheckoutIndexRoute
   '/admin/customers/$id': typeof AdminCustomersIdRoute
@@ -213,9 +240,12 @@ export interface FileRouteTypes {
     | '/admin'
     | '/privacy'
     | '/shop'
+    | '/admin/sales-links'
     | '/admin/login'
     | '/checkout/verify'
     | '/products/$slug'
+    | '/r/$reference'
+    | '/sell/$token'
     | '/admin/'
     | '/checkout/'
     | '/admin/customers/$id'
@@ -235,9 +265,12 @@ export interface FileRouteTypes {
     | '/'
     | '/privacy'
     | '/shop'
+    | '/admin/sales-links'
     | '/admin/login'
     | '/checkout/verify'
     | '/products/$slug'
+    | '/r/$reference'
+    | '/sell/$token'
     | '/admin'
     | '/checkout'
     | '/admin/customers/$id'
@@ -258,9 +291,12 @@ export interface FileRouteTypes {
     | '/admin'
     | '/privacy'
     | '/shop'
+    | '/admin/sales-links'
     | '/admin_/login'
     | '/checkout/verify'
     | '/products/$slug'
+    | '/r/$reference'
+    | '/sell/$token'
     | '/admin/'
     | '/checkout/'
     | '/admin/customers/$id'
@@ -285,6 +321,8 @@ export interface RootRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   CheckoutVerifyRoute: typeof CheckoutVerifyRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
+  RReferenceRoute: typeof RReferenceRoute
+  SellTokenRoute: typeof SellTokenRoute
   CheckoutIndexRoute: typeof CheckoutIndexRoute
   ApiPaystackWebhookRoute: typeof ApiPaystackWebhookRoute
   ApiReceiptReferenceRoute: typeof ApiReceiptReferenceRoute
@@ -327,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/sales-links': {
+      id: '/admin/sales-links'
+      path: '/sales-links'
+      fullPath: '/admin/sales-links'
+      preLoaderRoute: typeof AdminSalesLinksRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin_/login': {
       id: '/admin_/login'
       path: '/admin/login'
@@ -353,6 +398,20 @@ declare module '@tanstack/react-router' {
       path: '/products/$slug'
       fullPath: '/products/$slug'
       preLoaderRoute: typeof ProductsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/r/$reference': {
+      id: '/r/$reference'
+      path: '/r/$reference'
+      fullPath: '/r/$reference'
+      preLoaderRoute: typeof RReferenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sell/$token': {
+      id: '/sell/$token'
+      path: '/sell/$token'
+      fullPath: '/sell/$token'
+      preLoaderRoute: typeof SellTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/customers/': {
@@ -443,6 +502,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteRouteChildren {
+  AdminSalesLinksRoute: typeof AdminSalesLinksRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCustomersIdRoute: typeof AdminCustomersIdRoute
   AdminInventoryHistoryRoute: typeof AdminInventoryHistoryRoute
@@ -457,6 +517,7 @@ interface AdminRouteRouteChildren {
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminSalesLinksRoute: AdminSalesLinksRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCustomersIdRoute: AdminCustomersIdRoute,
   AdminInventoryHistoryRoute: AdminInventoryHistoryRoute,
@@ -482,6 +543,8 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   CheckoutVerifyRoute: CheckoutVerifyRoute,
   ProductsSlugRoute: ProductsSlugRoute,
+  RReferenceRoute: RReferenceRoute,
+  SellTokenRoute: SellTokenRoute,
   CheckoutIndexRoute: CheckoutIndexRoute,
   ApiPaystackWebhookRoute: ApiPaystackWebhookRoute,
   ApiReceiptReferenceRoute: ApiReceiptReferenceRoute,

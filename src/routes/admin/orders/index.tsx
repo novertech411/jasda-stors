@@ -137,10 +137,16 @@ function OrdersPage() {
                         ⚠
                       </span>
                     ) : null}
-                    {o.recordedByEmail && (
-                      <div className="mt-1 text-xs text-subtle">
-                        Recorded by {o.recordedByEmail}
-                      </div>
+                    {o.salesLinkName ? (
+                      <p className="mt-1 text-xs text-subtle">
+                        Recorded via Sales link: {o.salesLinkName}
+                      </p>
+                    ) : (
+                      o.recordedByEmail && (
+                        <div className="mt-1 text-xs text-subtle">
+                          Recorded by {o.recordedByEmail}
+                        </div>
+                      )
                     )}
                   </td>
                   <td className="px-4 py-3">

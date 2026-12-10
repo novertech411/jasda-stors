@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { adminMiddleware } from "./middleware";
 import { guard } from "./guard";
-import { customerLookupInput } from "./customer-input";
+import { z } from "zod";
 import { saleInput } from "./operations-input";
 
 export const getSaleFormData = createServerFn({ method: "GET" })
@@ -21,10 +21,10 @@ export const recordManualSale = createServerFn({ method: "POST" })
     }),
   );
 
-export const lookupCustomer = createServerFn({ method: "POST" })
+export const searchCustomers = createServerFn({ method: "POST" })
   .middleware([adminMiddleware])
-  .validator(customerLookupInput)
+  .validator(z.object({ q: z.string().trim().min(3).max(120) }))
   .handler(async ({ data, context }) => {
     const server = await import("@/server/admin-sales");
-    return server.lookupCustomer(context.admin, data);
+    return server.searchCustomers(context.admin, data.q);
   });

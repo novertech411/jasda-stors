@@ -1,8 +1,7 @@
 import { PRIVACY_NOTICE_VERSION } from "@/lib/customer-insights";
-import type { customerLookupInput } from "@/lib/admin/customer-input";
 import { normalizeCustomerPhone } from "./admin-customers";
 import type { z } from "zod";
-import type { saleInput } from "@/lib/admin/operations-input";
+import type { linkSaleInput, saleInput } from "@/lib/admin/operations-input";
 import { AdminAuthError, assertPermission, can, type AdminUser } from "./admin-auth";
 import { AdminActionError } from "./admin-errors";
 import { getSupabaseAdmin } from "./supabase-admin";
@@ -18,6 +17,10 @@ type SaleVariant = {
 
 export async function getSaleFormData(admin: AdminUser) {
   assertPermission(admin, "sales.record");
+  return readSaleFormData();
+}
+
+export async function readSaleFormData() {
   const db = getSupabaseAdmin();
   const [variants, zones] = await Promise.all([
     db
@@ -43,6 +46,9 @@ const SALE_ERRORS: Record<string, string> = {
   TOO_MANY_LINES: "A sale can have up to 50 sizes.",
   DUPLICATE_ITEM: "Combine quantities for the same size on one line.",
   BAD_QUANTITY: "Enter a quantity between 1 and 10,000.",
+  CUSTOMER_NOT_FOUND: "That customer no longer exists. Search again.",
+  PRICE_OVERRIDE_NOT_ALLOWED: "Sales links use list prices.",
+  BAD_DELIVERY_ZONE: "Choose an active delivery zone.",
   BAD_PRICE: "Enter a price greater than zero.",
   VARIANT_NOT_FOUND: "One of the selected sizes could not be found.",
   BAD_PAYMENT_METHOD: "Choose a payment method.",
@@ -71,20 +77,7 @@ export async function recordManualSale(admin: AdminUser, input: z.infer<typeof s
     })),
     p_payment_method: input.paymentMethod,
     p_fulfilment: input.fulfilment,
-    p_customer: input.customer
-      ? {
-          ...input.customer,
-          consent_marketing:
-            input.customer.email || input.customer.phone
-              ? input.customer.consent_marketing
-              : undefined,
-          consent_replenishment:
-            input.customer.email || input.customer.phone
-              ? input.customer.consent_replenishment
-              : undefined,
-          notice_version: PRIVACY_NOTICE_VERSION,
-        }
-      : null,
+    p_customer: saleCustomer(input),
     p_delivery_fee_kobo: collected ? 0 : input.deliveryFeeKobo,
     p_delivery_zone_id: collected ? null : (input.deliveryZoneId ?? null),
     p_discount_kobo: input.discountKobo,
@@ -93,41 +86,88 @@ export async function recordManualSale(admin: AdminUser, input: z.infer<typeof s
     p_actor: admin.id,
     p_actor_email: admin.email,
   });
-  if (error) {
-    if (error.message.startsWith("INSUFFICIENT_STOCK: "))
-      throw new AdminActionError(error.message.slice("INSUFFICIENT_STOCK: ".length));
-    const message = SALE_ERRORS[error.message.split(":")[0]] ?? SALE_ERRORS[error.code];
-    if (message) throw new AdminActionError(message);
-    throw error;
-  }
-  const sale = (data as { order_id: string; order_number: string; payment_reference: string }[])[0];
+  if (error) throwSaleError(error);
+  return saleReceipt(data);
+}
+
+export function saleCustomer(
+  input: Pick<z.infer<typeof linkSaleInput>, "customerId" | "customer">,
+) {
+  const { customerId, customer } = input;
+  if (!customerId && !customer) return null;
+  const canConsent = Boolean(customerId || customer?.email || customer?.phone);
   return {
-    orderId: sale.order_id,
-    orderNumber: sale.order_number,
-    receiptUrl: "/api/receipt/" + sale.payment_reference,
+    ...customer,
+    customer_id: customerId,
+    consent_marketing: canConsent ? customer?.consent_marketing : undefined,
+    consent_replenishment: canConsent ? customer?.consent_replenishment : undefined,
+    notice_version: PRIVACY_NOTICE_VERSION,
   };
 }
 
-export async function lookupCustomer(admin: AdminUser, input: z.infer<typeof customerLookupInput>) {
+export function throwSaleError(error: { message: string; code: string }): never {
+  if (error.message.startsWith("INSUFFICIENT_STOCK: "))
+    throw new AdminActionError(error.message.slice("INSUFFICIENT_STOCK: ".length));
+  const message = SALE_ERRORS[error.message.split(":")[0]] ?? SALE_ERRORS[error.code];
+  if (message) throw new AdminActionError(message);
+  throw error;
+}
+
+export function saleReceipt(
+  data: { order_id: string; order_number: string; payment_reference: string }[],
+) {
+  const sale = data[0];
+  return {
+    orderId: sale.order_id,
+    orderNumber: sale.order_number,
+    reference: sale.payment_reference,
+    siteUrl: process.env.SITE_URL || undefined,
+  };
+}
+
+export async function searchCustomers(admin: AdminUser, q: string) {
   assertPermission(admin, "sales.record");
   const db = getSupabaseAdmin();
-  const email = input.email?.toLowerCase();
-  const query = () =>
-    db.from("customer_summary").select("first_name,last_name,paid_orders,last_order_at");
-  if (email) {
-    const { data, error } = await query().eq("email", email).maybeSingle();
-    if (error) throw error;
-    if (data) return data;
+  const term = q.replace(/[,()"*%_\\]/g, " ").trim();
+  if (term.length < 3) return [];
+  const phoneKey = /^[\d+\s.-]+$/.test(term) ? await normalizeCustomerPhone(db, term) : null;
+  let query = db
+    .from("customer_summary")
+    .select("id,first_name,last_name,email,phone,paid_orders,last_order_at");
+  if (phoneKey) {
+    query = query.eq("phone_key", phoneKey);
+  } else {
+    for (const part of term.split(/\s+/)) {
+      query = query.or(
+        `first_name.ilike.%${part}%,last_name.ilike.%${part}%,email.ilike.%${part}%,phone.ilike.%${part}%`,
+      );
+    }
   }
-  const phone = await normalizeCustomerPhone(db, input.phone);
-  if (!phone) return null;
-  let match = query().eq("phone_key", phone);
-  if (email) match = match.is("email", null);
-  const { data, error } = await match
-    .order("email", { nullsFirst: true })
+  const { data, error } = await query
     .order("last_order_at", { ascending: false, nullsFirst: false })
-    .limit(1)
-    .maybeSingle();
+    .order("id")
+    .limit(8);
   if (error) throw error;
-  return data;
+  return Promise.all(
+    data.map(async (customer) => {
+      const { data: address, error } = await db
+        .from("orders")
+        .select("address,city")
+        .eq("customer_id", customer.id)
+        .not("address", "is", null)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return {
+        id: customer.id as string,
+        name: [customer.first_name, customer.last_name].filter(Boolean).join(" "),
+        phone: customer.phone as string | null,
+        email: customer.email as string | null,
+        address: address?.address as string | null | undefined,
+        city: address?.city as string | null | undefined,
+      };
+    }),
+  );
 }

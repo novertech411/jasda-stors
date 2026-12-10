@@ -40,9 +40,10 @@ function VerifyPage() {
   const { clear, ready } = useCart();
   const router = useRouter();
 
+  const orderNumber = order?.order_number;
   useEffect(() => {
-    if (outcome === "paid" && order && ready) clear();
-  }, [outcome, order?.order_number, ready, clear]);
+    if (outcome === "paid" && orderNumber && ready) clear();
+  }, [outcome, orderNumber, ready, clear]);
 
   useEffect(() => {
     if (outcome !== "pending") return;
@@ -182,7 +183,7 @@ function VerifyPage() {
                 <Download className="h-3.5 w-3.5" /> Download Receipt (PDF)
               </a>
               <a
-                href={`/api/receipt/${encodeURIComponent(reference)}?download=0`}
+                href={`/r/${encodeURIComponent(reference)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="text-[11px] uppercase tracking-[0.18em] text-subtle underline underline-offset-4 hover:text-ink"

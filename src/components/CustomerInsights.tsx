@@ -6,9 +6,11 @@ const selectClass =
 
 export function CustomerInsights({
   canConsent = true,
+  showConsent = true,
   inAdmin = false,
 }: {
   canConsent?: boolean;
+  showConsent?: boolean;
   inAdmin?: boolean;
 }) {
   return (
@@ -50,30 +52,32 @@ export function CustomerInsights({
           </label>
         </div>
       </fieldset>
-      <fieldset
-        key={String(canConsent)}
-        disabled={!canConsent}
-        aria-label="Contact preferences"
-        className="grid gap-2 disabled:opacity-60"
-      >
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="consentMarketing"
-            className="mt-0.5 shrink-0 accent-brand-deep"
-          />
-          {CONSENT_LABELS.marketing}
-        </label>
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="consentReplenishment"
-            className="mt-0.5 shrink-0 accent-brand-deep"
-          />
-          {CONSENT_LABELS.replenishment}
-        </label>
-      </fieldset>
-      {inAdmin && (
+      {showConsent && (
+        <fieldset
+          key={String(canConsent)}
+          disabled={!canConsent}
+          aria-label="Contact preferences"
+          className="grid gap-2 disabled:opacity-60"
+        >
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="consentMarketing"
+              className="mt-0.5 shrink-0 accent-brand-deep"
+            />
+            {CONSENT_LABELS.marketing}
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="consentReplenishment"
+              className="mt-0.5 shrink-0 accent-brand-deep"
+            />
+            {CONSENT_LABELS.replenishment}
+          </label>
+        </fieldset>
+      )}
+      {inAdmin && showConsent && (
         <p className="text-xs text-subtle">
           {!canConsent && "Add a phone or email to save consent. "}Only tick a box if the customer
           agreed.

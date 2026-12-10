@@ -56,6 +56,7 @@ export const saleInput = z.object({
     .max(50),
   paymentMethod: z.enum(["cash", "bank_transfer", "pos", "other"]),
   fulfilment: z.enum(["collected", "to_deliver"]),
+  customerId: id.optional(),
   customer: z
     .object({
       first_name: z.string().trim().max(120).optional(),
@@ -75,6 +76,7 @@ export const saleInput = z.object({
       consent_marketing: z.literal(true).optional(),
       consent_replenishment: z.literal(true).optional(),
     })
+    .strict()
     .optional(),
   deliveryZoneId: id.optional(),
   deliveryFeeKobo: integer,
@@ -82,3 +84,24 @@ export const saleInput = z.object({
   soldAt: z.string().datetime().optional(),
   note: z.string().trim().max(500).optional(),
 });
+
+export const linkSaleInput = saleInput
+  .omit({
+    deliveryFeeKobo: true,
+    discountKobo: true,
+    soldAt: true,
+  })
+  .extend({
+    items: z
+      .array(
+        z
+          .object({
+            variantId: id,
+            quantity: integer.min(1).max(10000),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(50),
+  })
+  .strict();

@@ -387,8 +387,16 @@ function OrderDetail() {
                   : "Paystack"}
               </strong>
             </p>
-            {o.recordedByEmail && (
-              <p className="mt-1 break-all text-sm text-subtle">Recorded by {o.recordedByEmail}</p>
+            {o.salesLinkName ? (
+              <p className="mt-2 break-words text-sm text-subtle">
+                Recorded via Sales link: {o.salesLinkName}
+              </p>
+            ) : (
+              o.recordedByEmail && (
+                <p className="mt-1 break-all text-sm text-subtle">
+                  Recorded by {o.recordedByEmail}
+                </p>
+              )
             )}
             {payments.map((p) => (
               <div
@@ -406,10 +414,10 @@ function OrderDetail() {
             ))}
             {paid && o.payment_reference ? (
               <a
-                href={`/api/receipt/${encodeURIComponent(o.payment_reference)}`}
+                href={`/r/${encodeURIComponent(o.payment_reference)}`}
                 className="mt-4 inline-flex items-center gap-2 bg-ink px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white hover:bg-brand hover:text-ink"
               >
-                <Download className="h-3.5 w-3.5" /> Receipt PDF
+                <Download className="h-3.5 w-3.5" /> Receipt
               </a>
             ) : null}
           </Panel>

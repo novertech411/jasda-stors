@@ -41,7 +41,7 @@ export async function sendReceiptEmailOnce(
   try {
     const r = await getReceiptData(reference);
     if (!r) throw new Error("receipt data unavailable");
-    const verifyUrl = `${siteUrl}/checkout/verify?reference=${encodeURIComponent(reference)}`;
+    const verifyUrl = `${siteUrl}/r/${encodeURIComponent(reference)}`;
     const pdf = await buildReceiptPdf(r, verifyUrl);
 
     const rows = r.items
