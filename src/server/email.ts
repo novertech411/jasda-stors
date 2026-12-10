@@ -23,7 +23,8 @@ export async function sendEmail(input: {
 }): Promise<SendResult> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM; // e.g. "JASDA Stores <orders@yourdomain.com>"
-  if (!apiKey || !from) return { status: "skipped", reason: "RESEND_API_KEY or EMAIL_FROM not set" };
+  if (!apiKey || !from)
+    return { status: "skipped", reason: "RESEND_API_KEY or EMAIL_FROM not set" };
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -42,6 +43,7 @@ export async function sendEmail(input: {
     }),
   });
   const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
-  if (!res.ok || !body.id) throw new Error(`Resend failed (${res.status}): ${body.message ?? "unknown error"}`);
+  if (!res.ok || !body.id)
+    throw new Error(`Resend failed (${res.status}): ${body.message ?? "unknown error"}`);
   return { status: "sent", id: body.id };
 }

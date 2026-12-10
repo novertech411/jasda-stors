@@ -61,17 +61,17 @@ function ProductPage() {
   const [qty, setQty] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
 
-  // Gallery: the selected size's photo first, then everything else.
+  // Use the catalogue photo order until a size is explicitly selected.
   const gallery = useMemo(() => {
-    if (!variant) return product.images;
+    if (!size || !variant) return product.images;
     const lead = imageForVariant(product, variant.id);
     return lead ? [lead, ...product.images.filter((i) => i !== lead)] : product.images;
-  }, [product, variant]);
+  }, [product, size, variant]);
 
   useEffect(() => {
     setActiveImage(0);
     setQty(1);
-  }, [variant?.id]);
+  }, [size, variant?.id]);
 
   if (!variant) {
     return (
@@ -154,6 +154,11 @@ function ProductPage() {
                   {product.category.name}
                 </span>
               ) : null}
+              {product.isNew && (
+                <span className="ml-2 inline-block bg-brand px-2 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-ink">
+                  New
+                </span>
+              )}
               <h1 className="mt-2 font-display text-4xl leading-[0.98] uppercase tracking-[0.02em] text-ink md:text-5xl">
                 {product.name}
               </h1>
@@ -239,7 +244,15 @@ function ProductPage() {
                   type="button"
                   disabled={soldOut}
                   onClick={() =>
-                    add({ product, variant, image: imageForVariant(product, variant.id) }, qty)
+                    add(
+                      {
+                        product,
+                        isNew: product.isNew,
+                        variant,
+                        image: imageForVariant(product, variant.id),
+                      },
+                      qty,
+                    )
                   }
                   className="flex-1 bg-ink py-4 text-[11px] font-bold uppercase tracking-[0.22em] text-white transition-colors hover:bg-brand hover:text-ink disabled:cursor-not-allowed disabled:bg-subtle/40"
                 >

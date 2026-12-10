@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "db:migrate": "bash scripts/db-migrate.sh",
-    "db:images": "node --env-file=.env.local scripts/upload-product-images.mjs"
+    "db:images": "node --env-file=.env.local scripts/upload-product-images.mjs",
+    "admin:grant": "node --env-file=.env.local scripts/grant-admin.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

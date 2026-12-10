@@ -40,9 +40,7 @@ export function PlaceholderVisual({
             {label}
           </span>
           {sublabel ? (
-            <span className="mt-0.5 block font-serif text-[15px] opacity-85">
-              {sublabel}
-            </span>
+            <span className="mt-0.5 block font-serif text-[15px] opacity-85">{sublabel}</span>
           ) : null}
         </div>
       </div>

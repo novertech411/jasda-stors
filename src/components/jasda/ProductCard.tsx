@@ -46,11 +46,17 @@ export function ProductCard({ item, badge }: ProductCardProps) {
             className="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
         )}
-        {(soldOut || badge) && (
-          <span className="absolute top-3 left-0 inline-flex items-center gap-1.5 bg-ink px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white">
-            {!soldOut && <Flame className="h-3 w-3 text-brand" />}
-            {soldOut ? "Out of stock" : badge}
+        {item.isNew ? (
+          <span className="absolute top-3 left-0 bg-brand px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-ink">
+            New
           </span>
+        ) : (
+          (soldOut || badge) && (
+            <span className="absolute top-3 left-0 inline-flex items-center gap-1.5 bg-ink px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white">
+              {!soldOut && <Flame className="h-3 w-3 text-brand" />}
+              {soldOut ? "Out of stock" : badge}
+            </span>
+          )
         )}
       </Link>
 
@@ -59,7 +65,9 @@ export function ProductCard({ item, badge }: ProductCardProps) {
           <h3 className="font-sans text-[19px] leading-snug font-bold text-brand-deep">{name}</h3>
           {writeUp && (
             <>
-              <p className={`mt-3 whitespace-pre-line text-[13px] leading-relaxed text-ink/80 ${expanded ? "" : "line-clamp-3"}`}>
+              <p
+                className={`mt-3 whitespace-pre-line text-[13px] leading-relaxed text-ink/80 ${expanded ? "" : "line-clamp-3"}`}
+              >
                 {writeUp}
               </p>
               <button
@@ -69,7 +77,9 @@ export function ProductCard({ item, badge }: ProductCardProps) {
                 className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-subtle hover:text-ink"
               >
                 {expanded ? "Read Less" : "Read More"}
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} />
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}
+                />
               </button>
             </>
           )}

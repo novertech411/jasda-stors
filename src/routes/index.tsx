@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { BestSellersCarousel } from "@/components/jasda/BestSellersCarousel";
 import { BrandCampaign } from "@/components/jasda/BrandCampaign";
@@ -21,6 +21,9 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { products } = Route.useLoaderData();
+  const latestLaunch = products
+    .filter((product) => product.isNew)
+    .sort((a, b) => Date.parse(b.newUntil ?? "") - Date.parse(a.newUntil ?? ""))[0];
   const featured = toItems(products.filter((p) => p.isFeatured));
   const bestSellers = toItems(products.filter((p) => p.isBestSeller));
   // With a small catalogue both lists are often identical — don't show the same cards twice.
@@ -32,6 +35,20 @@ function Index() {
     <SiteLayout>
       <VisionBoardModal />
       <HeroCampaign />
+      {latestLaunch && (
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-brand px-5 py-3 text-sm text-ink">
+          <p>
+            Just launched: <strong>{latestLaunch.name}</strong>
+          </p>
+          <Link
+            to="/products/$slug"
+            params={{ slug: latestLaunch.slug }}
+            className="font-semibold underline"
+          >
+            Shop now →
+          </Link>
+        </div>
+      )}
       <SupportersMarquee />
       <EditorialIntro />
       <BrandCampaign />

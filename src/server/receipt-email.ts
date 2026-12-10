@@ -3,15 +3,23 @@ import { getReceiptData } from "./orders";
 import { buildReceiptPdf } from "./receipt";
 import { getSupabaseAdmin } from "./supabase-admin";
 
-const naira = (kobo: number) => "₦" + (kobo / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
+const naira = (kobo: number) =>
+  "₦" + (kobo / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  );
 
 /**
  * Email the PDF receipt for a paid order — at most once per order.
  * Never throws: a failed email must not affect payment confirmation.
  */
-export async function sendReceiptEmailOnce(reference: string, siteUrl: string, opts: { force?: boolean } = {}) {
+export async function sendReceiptEmailOnce(
+  reference: string,
+  siteUrl: string,
+  opts: { force?: boolean } = {},
+) {
   if (!emailConfigured()) return { status: "skipped" as const };
   const db = getSupabaseAdmin();
 
@@ -63,7 +71,12 @@ export async function sendReceiptEmailOnce(reference: string, siteUrl: string, o
 
     const text =
       `Thank you, ${r.first_name}!\n\nWe've received your payment for order ${r.order_number}. Your receipt is attached.\n\n` +
-      r.items.map((i) => `${i.product_name} (${i.variant_name}) x ${i.quantity}: ${naira(i.line_total_kobo)}`).join("\n") +
+      r.items
+        .map(
+          (i) =>
+            `${i.product_name} (${i.variant_name}) x ${i.quantity}: ${naira(i.line_total_kobo)}`,
+        )
+        .join("\n") +
       `\nDelivery (${r.delivery_zone_name}): ${naira(r.delivery_fee_kobo)}\nTotal paid: ${naira(r.total_kobo)}\n\n` +
       `View your order: ${verifyUrl}\nQuestions? WhatsApp 0817 091 7228.`;
 
@@ -80,7 +93,10 @@ export async function sendReceiptEmailOnce(reference: string, siteUrl: string, o
     // Release the claim so a retry (or admin "resend") can try again.
     await db
       .from("orders")
-      .update({ receipt_emailed_at: null, receipt_email_error: String(e instanceof Error ? e.message : e).slice(0, 500) })
+      .update({
+        receipt_emailed_at: null,
+        receipt_email_error: String(e instanceof Error ? e.message : e).slice(0, 500),
+      })
       .eq("id", orderId);
     return { status: "error" as const };
   }

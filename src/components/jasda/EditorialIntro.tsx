@@ -29,10 +29,8 @@ export function EditorialIntro() {
             </p>
             <p>
               But when it came to natural oils,{" "}
-              <strong className="font-semibold text-ink">
-                most of us were never taught
-              </strong>{" "}
-              that high-heat refining strips away the very nutrients our skin and scalp need most.
+              <strong className="font-semibold text-ink">most of us were never taught</strong> that
+              high-heat refining strips away the very nutrients our skin and scalp need most.
             </p>
             <p>
               So we did what everyone else did—and settled for whatever was already on the shelf.

@@ -63,9 +63,7 @@ export function VisionBoardModal() {
             className="mt-4 font-display text-5xl leading-[0.95] uppercase tracking-[0.02em] text-brand-deep sm:text-6xl"
           >
             10% OFF
-            <span className="mt-1 block text-3xl text-ink sm:text-4xl">
-              YOUR FIRST PURCHASE
-            </span>
+            <span className="mt-1 block text-3xl text-ink sm:text-4xl">YOUR FIRST PURCHASE</span>
           </h2>
 
           <p className="mt-4 text-[13.5px] leading-relaxed text-subtle">

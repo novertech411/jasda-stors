@@ -19,7 +19,8 @@ export function SocialGallery() {
               07 — Community
             </span>
             <h2 className="mt-2 font-serif text-3xl font-normal text-ink md:text-4xl">
-              In Your Daily Ritual <span className="font-semibold text-brand-deep">@jasdastores</span>
+              In Your Daily Ritual{" "}
+              <span className="font-semibold text-brand-deep">@jasdastores</span>
             </h2>
           </div>
 

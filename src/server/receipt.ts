@@ -2,6 +2,8 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf
 
 import iconDataUrl from "@/assets/jasda-icon.png?inline";
 
+import { manualPaymentLabels } from "@/lib/admin/operations-input";
+import { customerName } from "@/lib/admin/order-display";
 import type { ReceiptData } from "./orders";
 
 // Brand tokens (match src/styles.css)
@@ -13,7 +15,10 @@ const CREAM = rgb(0xfa / 255, 0xf8 / 255, 0xf3 / 255);
 
 // Standard PDF fonts can't draw "₦", so amounts are written as "NGN 2,500".
 function ngn(kobo: number) {
-  return "NGN " + (kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return (
+    "NGN " +
+    (kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  );
 }
 
 function lagosTime(iso: string) {
@@ -35,18 +40,33 @@ export async function buildReceiptPdf(r: ReceiptData, verifyUrl: string): Promis
   pdf.setAuthor("JASDA Stores");
   pdf.setCreationDate(new Date(r.paid_at!));
 
-  const page = pdf.addPage([420, 640]); // A5-ish portrait, phone friendly
+  const page = pdf.addPage([
+    420,
+    640 + (r.source === "manual" ? Math.max(0, r.items.length - 5) * 16 : 0),
+  ]); // A5-ish portrait, phone friendly
   const { width, height } = page.getSize();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const M = 32; // margin
 
-  const text = (p: PDFPage, s: string, x: number, y: number, size: number, f: PDFFont, color = INK) =>
-    p.drawText(safe(s), { x, y, size, font: f, color });
+  const text = (
+    p: PDFPage,
+    s: string,
+    x: number,
+    y: number,
+    size: number,
+    f: PDFFont,
+    color = INK,
+  ) => p.drawText(safe(s), { x, y, size, font: f, color });
   const right = (s: string, y: number, size: number, f: PDFFont, color = INK) =>
     text(page, s, width - M - f.widthOfTextAtSize(safe(s), size), y, size, f, color);
   const rule = (y: number) =>
-    page.drawLine({ start: { x: M, y }, end: { x: width - M, y }, thickness: 0.75, color: HAIRLINE });
+    page.drawLine({
+      start: { x: M, y },
+      end: { x: width - M, y },
+      thickness: 0.75,
+      color: HAIRLINE,
+    });
 
   // Header band
   page.drawRectangle({ x: 0, y: height - 92, width, height: 92, color: INK });
@@ -65,10 +85,16 @@ export async function buildReceiptPdf(r: ReceiptData, verifyUrl: string): Promis
   text(page, `Paid ${lagosTime(r.paid_at!)} (WAT)`, M + 64, y, 9, font, SUBTLE);
   y -= 30;
 
+  const paidVia =
+    r.source === "manual"
+      ? (manualPaymentLabels[r.payment_method as keyof typeof manualPaymentLabels] ?? "Other")
+      : r.channel
+        ? `Paystack (${r.channel.replace(/_/g, " ")})`
+        : "Paystack";
   const meta: [string, string][] = [
     ["Receipt no.", r.order_number],
     ["Payment ref.", r.payment_reference ?? ""],
-    ["Paid via", r.channel ? `Paystack (${r.channel.replace(/_/g, " ")})` : "Paystack"],
+    ["Paid via", paidVia],
   ];
   for (const [k, v] of meta) {
     text(page, k, M, y, 9, font, SUBTLE);
@@ -80,11 +106,12 @@ export async function buildReceiptPdf(r: ReceiptData, verifyUrl: string): Promis
   // Customer / delivery
   rule(y);
   y -= 18;
-  text(page, "BILLED & DELIVERED TO", M, y, 8, bold, SUBTLE);
+  text(page, r.address ? "BILLED & DELIVERED TO" : "SOLD TO", M, y, 8, bold, SUBTLE);
   y -= 15;
-  text(page, `${r.first_name} ${r.last_name}`, M, y, 10, bold);
+  text(page, customerName(r.first_name, r.last_name), M, y, 10, bold);
   y -= 13;
-  for (const line of [r.phone, r.email, r.address, `${r.city}, ${r.state}`]) {
+  for (const line of [r.phone, r.email, r.address, [r.city, r.state].filter(Boolean).join(", ")]) {
+    if (!line) continue;
     // wrap long addresses
     const words = safe(line).split(" ");
     let current = "";
@@ -112,7 +139,15 @@ export async function buildReceiptPdf(r: ReceiptData, verifyUrl: string): Promis
   y -= 16;
   for (const it of r.items) {
     text(page, `${it.product_name} (${it.variant_name})`, M, y, 9.5, font);
-    text(page, `${it.quantity} x ${ngn(it.unit_price_kobo)}`, width - M - 150, y, 8.5, font, SUBTLE);
+    text(
+      page,
+      `${it.quantity} x ${ngn(it.unit_price_kobo)}`,
+      width - M - 150,
+      y,
+      8.5,
+      font,
+      SUBTLE,
+    );
     right(ngn(it.line_total_kobo), y, 9.5, font);
     y -= 16;
   }
@@ -123,7 +158,7 @@ export async function buildReceiptPdf(r: ReceiptData, verifyUrl: string): Promis
   // Totals
   const totals: [string, number][] = [
     ["Subtotal", r.subtotal_kobo],
-    [`Delivery (${r.delivery_zone_name})`, r.delivery_fee_kobo],
+    [r.delivery_zone_name ? `Delivery (${r.delivery_zone_name})` : "Delivery", r.delivery_fee_kobo],
   ];
   if (r.discount_kobo > 0) totals.push(["Discount", -r.discount_kobo]);
   for (const [k, v] of totals) {
@@ -138,9 +173,22 @@ export async function buildReceiptPdf(r: ReceiptData, verifyUrl: string): Promis
 
   // Footer
   const fy = 58;
-  page.drawLine({ start: { x: M, y: fy + 26 }, end: { x: width - M, y: fy + 26 }, thickness: 0.75, color: HAIRLINE });
+  page.drawLine({
+    start: { x: M, y: fy + 26 },
+    end: { x: width - M, y: fy + 26 },
+    thickness: 0.75,
+    color: HAIRLINE,
+  });
   text(page, "Thank you for shopping with JASDA Stores.", M, fy + 10, 9, bold);
-  text(page, "Questions? WhatsApp 0817 091 7228 and quote your receipt number.", M, fy - 4, 8, font, SUBTLE);
+  text(
+    page,
+    "Questions? WhatsApp 0817 091 7228 and quote your receipt number.",
+    M,
+    fy - 4,
+    8,
+    font,
+    SUBTLE,
+  );
   text(page, `Verify this receipt: ${verifyUrl}`, M, fy - 18, 7, font, SUBTLE);
 
   return pdf.save();

@@ -64,9 +64,7 @@ export function TestimonialsSection() {
                   {review.author}{" "}
                   <span className="font-normal text-subtle">· {review.location}</span>
                 </p>
-                <p className="mt-1 text-[12px] text-subtle">
-                  Verified Buyer — {review.product}
-                </p>
+                <p className="mt-1 text-[12px] text-subtle">Verified Buyer — {review.product}</p>
               </div>
             </article>
           ))}

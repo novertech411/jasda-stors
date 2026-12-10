@@ -53,7 +53,12 @@ function ShopPage() {
   }, [search.focus]);
 
   const allItems = useMemo(() => toItems(products), [products]);
-  const sizes = useMemo(() => [...new Set(allItems.filter((i) => i.variant.sizeMl !== null).map((i) => i.variant.name))], [allItems]);
+  const sizes = useMemo(
+    () => [
+      ...new Set(allItems.filter((i) => i.variant.sizeMl !== null).map((i) => i.variant.name)),
+    ],
+    [allItems],
+  );
   const categories = useMemo(() => {
     const seen = new Map<string, string>();
     for (const p of products) if (p.category) seen.set(p.category.slug, p.category.name);
@@ -80,7 +85,11 @@ function ShopPage() {
         list = [...list].sort((a, b) => b.variant.priceKobo - a.variant.priceKobo);
         break;
       case "size-asc":
-        list = [...list].sort((a, b) => (a.variant.sizeMl ?? Number.MAX_SAFE_INTEGER) - (b.variant.sizeMl ?? Number.MAX_SAFE_INTEGER));
+        list = [...list].sort(
+          (a, b) =>
+            (a.variant.sizeMl ?? Number.MAX_SAFE_INTEGER) -
+            (b.variant.sizeMl ?? Number.MAX_SAFE_INTEGER),
+        );
         break;
     }
     return list;

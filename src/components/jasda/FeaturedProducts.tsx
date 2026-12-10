@@ -29,10 +29,7 @@ export function FeaturedProducts({ items }: { items: CatalogueItem[] }) {
           className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible lg:pb-0"
         >
           {items.map((item) => (
-            <div
-              key={item.variant.id}
-              className="w-[82%] shrink-0 snap-start sm:w-[48%] lg:w-auto"
-            >
+            <div key={item.variant.id} className="w-[82%] shrink-0 snap-start sm:w-[48%] lg:w-auto">
               <ProductCard item={item} />
             </div>
           ))}

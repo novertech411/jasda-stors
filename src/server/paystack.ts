@@ -18,7 +18,11 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
       ...init?.headers,
     },
   });
-  const body = (await res.json().catch(() => ({}))) as { status?: boolean; message?: string; data?: T };
+  const body = (await res.json().catch(() => ({}))) as {
+    status?: boolean;
+    message?: string;
+    data?: T;
+  };
   if (!res.ok || !body.status) {
     throw new Error(`Paystack ${path} failed (${res.status}): ${body.message ?? "unknown error"}`);
   }
@@ -50,7 +54,15 @@ export function initializeTransaction(input: {
 
 export interface PaystackTransaction {
   id: number;
-  status: "success" | "failed" | "abandoned" | "ongoing" | "pending" | "processing" | "queued" | "reversed";
+  status:
+    | "success"
+    | "failed"
+    | "abandoned"
+    | "ongoing"
+    | "pending"
+    | "processing"
+    | "queued"
+    | "reversed";
   reference: string;
   amount: number;
   currency: string;

@@ -3,6 +3,8 @@ import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Lock } from "lucide-react";
 
+import { CustomerInsights } from "@/components/CustomerInsights";
+import { readInsights } from "@/lib/customer-insights";
 import { SiteLayout } from "@/components/jasda/SiteLayout";
 import { checkoutSchema, getDeliveryZones, startCheckout, type DeliveryZone } from "@/lib/checkout";
 import { useCart } from "@/lib/cart";
@@ -23,7 +25,9 @@ export const Route = createFileRoute("/checkout/")({
       return { zones: [] as DeliveryZone[], zonesFailed: true };
     }
   },
-  head: () => ({ meta: [{ title: "Checkout — JASDA Stores" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Checkout — JASDA Stores" }, { name: "robots", content: "noindex" }],
+  }),
   component: CheckoutPage,
 });
 
@@ -74,6 +78,7 @@ function CheckoutPage() {
       city: fd.get("city"),
       address: fd.get("address"),
       deliveryNotes: fd.get("deliveryNotes") || undefined,
+      ...readInsights(fd),
       lines: lines.map((l) => ({ variantId: l.variantId, qty: l.qty })),
     });
     if (!parsed.success) {
@@ -87,7 +92,13 @@ function CheckoutPage() {
     setFormError(null);
     setSubmitting(true);
     try {
-      const res = await start({ data: parsed.data });
+      const { firstPurchase, ...fields } = parsed.data;
+      const res = await start({
+        data: {
+          ...fields,
+          firstPurchase: firstPurchase == null ? undefined : firstPurchase ? "yes" : "no",
+        },
+      });
       if (res.ok) {
         window.location.assign(res.authorizationUrl); // Paystack hosted checkout
         return;
@@ -100,26 +111,30 @@ function CheckoutPage() {
     setSubmitting(false);
   }
 
-  const orderItems = lines.map((line) => {
-    const name = line.variantName === "SheaCoco"
-      ? line.productName
-      : `${line.productName} ${line.variantName}`;
-    return `• ${name} × ${line.qty}`;
-  }).join("\n");
+  const orderItems = lines
+    .map((line) => {
+      const name =
+        line.variantName === "SheaCoco"
+          ? line.productName
+          : `${line.productName} ${line.variantName}`;
+      return `• ${name} × ${line.qty}`;
+    })
+    .join("\n");
   const transferText = encodeURIComponent(
     `Hello JASDA, I'm sending the bank transfer receipt for this order.\n\n${orderItems}\n\nDelivery: ${zone ? `${zone.name}, ${zone.state}` : "Outside the listed areas"}`,
   );
 
   const whatsappText = encodeURIComponent(
-    `Hello JASDA, I'd like to order for delivery outside Jos:\n` +
-      orderItems,
+    `Hello JASDA, I'd like to order for delivery outside Jos:\n` + orderItems,
   );
 
   return (
     <SiteLayout>
       <section className="bg-cream py-10 md:py-14">
         <div className="mx-auto max-w-[1200px] px-5 md:px-10">
-          <h1 className="font-display text-4xl uppercase tracking-[0.02em] text-ink md:text-5xl">Checkout</h1>
+          <h1 className="font-display text-4xl uppercase tracking-[0.02em] text-ink md:text-5xl">
+            Checkout
+          </h1>
           <p className="mt-2 text-[13px] text-subtle">
             Guest checkout — no account needed. Prices in Nigerian Naira.
           </p>
@@ -131,9 +146,25 @@ function CheckoutPage() {
           <form onSubmit={onSubmit} noValidate className="lg:col-span-7">
             <Fieldset title="Contact">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field name="firstName" label="First name" autoComplete="given-name" error={errors.firstName} />
-                <Field name="lastName" label="Last name" autoComplete="family-name" error={errors.lastName} />
-                <Field name="email" label="Email" type="email" autoComplete="email" error={errors.email} />
+                <Field
+                  name="firstName"
+                  label="First name"
+                  autoComplete="given-name"
+                  error={errors.firstName}
+                />
+                <Field
+                  name="lastName"
+                  label="Last name"
+                  autoComplete="family-name"
+                  error={errors.lastName}
+                />
+                <Field
+                  name="email"
+                  label="Email"
+                  type="email"
+                  autoComplete="email"
+                  error={errors.email}
+                />
                 <Field
                   name="phone"
                   label="Phone number"
@@ -147,16 +178,27 @@ function CheckoutPage() {
 
             <Fieldset title="Delivery">
               {zonesFailed ? (
-                <div role="alert" className="mb-4 border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-800">
+                <div
+                  role="alert"
+                  className="mb-4 border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-800"
+                >
                   We couldn't load delivery options.{" "}
-                  <button type="button" onClick={() => router.invalidate()} className="font-bold underline">
+                  <button
+                    type="button"
+                    onClick={() => router.invalidate()}
+                    className="font-bold underline"
+                  >
                     Try again
                   </button>
                 </div>
               ) : null}
               <div className="space-y-2">
                 {zones.map((z) => (
-                  <ZoneOption key={z.id} checked={zoneId === z.id} onSelect={() => setSelectedZoneId(z.id)}>
+                  <ZoneOption
+                    key={z.id}
+                    checked={zoneId === z.id}
+                    onSelect={() => setSelectedZoneId(z.id)}
+                  >
                     <span>
                       {z.name}, {z.state}
                     </span>
@@ -172,7 +214,14 @@ function CheckoutPage() {
               {zone ? (
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <Field name="state" label="State" defaultValue={zone.state} readOnly />
-                  <Field key={zone.id} name="city" label="City / area" defaultValue={zone.name} autoComplete="address-level2" error={errors.city} />
+                  <Field
+                    key={zone.id}
+                    name="city"
+                    label="City / area"
+                    defaultValue={zone.name}
+                    autoComplete="address-level2"
+                    error={errors.city}
+                  />
                   <div className="sm:col-span-2">
                     <Field
                       name="address"
@@ -185,7 +234,10 @@ function CheckoutPage() {
                   <div className="sm:col-span-2">
                     <label className="block">
                       <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink">
-                        Delivery instructions <span className="font-normal text-subtle normal-case tracking-normal">(optional)</span>
+                        Delivery instructions{" "}
+                        <span className="font-normal text-subtle normal-case tracking-normal">
+                          (optional)
+                        </span>
                       </span>
                       <textarea
                         name="deliveryNotes"
@@ -199,8 +251,8 @@ function CheckoutPage() {
               ) : (
                 <div className="mt-5 border border-hairline bg-gold-tint p-5 text-[13.5px] leading-relaxed text-ink">
                   <p>
-                    We deliver across Nigeria, and the fee depends on your location. Send us your order on WhatsApp
-                    and we'll confirm the delivery cost before you pay.
+                    We deliver across Nigeria, and the fee depends on your location. Send us your
+                    order on WhatsApp and we'll confirm the delivery cost before you pay.
                   </p>
                   <a
                     href={`https://wa.me/${WHATSAPP}?text=${whatsappText}`}
@@ -216,8 +268,34 @@ function CheckoutPage() {
 
             {zone ? (
               <>
+                <section
+                  aria-labelledby="checkout-insights"
+                  className="mb-5 grid gap-4 border border-hairline bg-background p-4 sm:p-5"
+                >
+                  <h2
+                    id="checkout-insights"
+                    className="text-[11px] font-bold uppercase tracking-[0.22em] text-ink"
+                  >
+                    Help us serve you better{" "}
+                    <span className="font-normal normal-case tracking-normal text-subtle">
+                      (optional)
+                    </span>
+                  </h2>
+                  <CustomerInsights />
+                  <p className="text-sm text-subtle">
+                    We use your details to deliver your order and, only if you tick a box above, to
+                    contact you. See our{" "}
+                    <Link to="/privacy" className="underline">
+                      Privacy notice
+                    </Link>
+                    .
+                  </p>
+                </section>
                 {formError ? (
-                  <p role="alert" className="mb-4 border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-800">
+                  <p
+                    role="alert"
+                    className="mb-4 border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-800"
+                  >
                     {formError}
                   </p>
                 ) : null}
@@ -245,7 +323,8 @@ function CheckoutPage() {
                 {zone
                   ? "Confirm the final total with JASDA before transferring."
                   : "Confirm your delivery fee and final total with JASDA before transferring."}{" "}
-                After payment, attach your transfer receipt in WhatsApp so we can confirm your order.
+                After payment, attach your transfer receipt in WhatsApp so we can confirm your
+                order.
               </p>
               <a
                 href={`https://wa.me/${TRANSFER_WHATSAPP}?text=${transferText}`}
@@ -261,12 +340,16 @@ function CheckoutPage() {
           {/* Summary */}
           <aside className="lg:col-span-5">
             <div className="border border-hairline bg-cream p-6 lg:sticky lg:top-28">
-              <h2 className="text-[11px] font-bold uppercase tracking-[0.22em] text-ink">Order Summary</h2>
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.22em] text-ink">
+                Order Summary
+              </h2>
               <ul className="mt-4 divide-y divide-hairline">
                 {lines.map((l) => (
                   <li key={l.variantId} className="flex items-center gap-4 py-3">
                     <div className="relative h-16 w-14 shrink-0 bg-background">
-                      {l.imageUrl ? <img src={l.imageUrl} alt="" className="h-full w-full object-contain p-1" /> : null}
+                      {l.imageUrl ? (
+                        <img src={l.imageUrl} alt="" className="h-full w-full object-contain p-1" />
+                      ) : null}
                       <span className="absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] text-white">
                         {l.qty}
                       </span>
@@ -281,7 +364,10 @@ function CheckoutPage() {
               </ul>
               <dl className="mt-4 space-y-2 border-t border-hairline pt-4 text-[13px]">
                 <Row label="Subtotal" value={formatNaira(subtotalKobo)} />
-                <Row label="Delivery" value={zone ? formatNaira(deliveryKobo) : "Confirmed on WhatsApp"} />
+                <Row
+                  label="Delivery"
+                  value={zone ? formatNaira(deliveryKobo) : "Confirmed on WhatsApp"}
+                />
                 <div className="flex justify-between border-t border-hairline pt-3 text-[15px] font-medium text-ink">
                   <dt>Total</dt>
                   <dd>{formatNaira(totalKobo)}</dd>
@@ -349,7 +435,10 @@ function ZoneOption({
       <input type="radio" name="zone" checked={checked} onChange={onSelect} className="sr-only" />
       <span
         aria-hidden
-        className={"h-4 w-4 shrink-0 rounded-full border " + (checked ? "border-[5px] border-ink" : "border-ink/40")}
+        className={
+          "h-4 w-4 shrink-0 rounded-full border " +
+          (checked ? "border-[5px] border-ink" : "border-ink/40")
+        }
       />
       <span className="flex flex-1 items-center justify-between gap-4">{children}</span>
     </label>

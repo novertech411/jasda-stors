@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import modelsHeroImg from "@/assets/newassests /3 models holding tubs amd bottles-2.webp";
+import modelsHeroImg from "@/assets/newassests /3 models holding tubs amd bottles-2.png";
 
 export function HeroCampaign() {
   return (

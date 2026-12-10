@@ -18,7 +18,8 @@ export const Route = createFileRoute("/checkout/verify")({
   }),
   loaderDeps: ({ search }) => ({ reference: search.reference ?? search.trxref }),
   loader: async ({ deps: { reference } }) => {
-    if (!reference || !/^[A-Za-z0-9-]{6,80}$/.test(reference)) return { outcome: "not_found" as const, order: null };
+    if (!reference || !/^[A-Za-z0-9-]{6,80}$/.test(reference))
+      return { outcome: "not_found" as const, order: null };
     try {
       return await confirmPayment({ data: { reference } });
     } catch (error) {
@@ -26,7 +27,9 @@ export const Route = createFileRoute("/checkout/verify")({
       return { outcome: "unavailable" as const, order: null };
     }
   },
-  head: () => ({ meta: [{ title: "Order Status — JASDA Stores" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Order Status — JASDA Stores" }, { name: "robots", content: "noindex" }],
+  }),
   component: VerifyPage,
 });
 
@@ -75,13 +78,13 @@ function VerifyPage() {
               </h1>
               <p className="mt-3 text-[14px] text-subtle">
                 Your payment was received. Your order number is{" "}
-                <strong className="text-ink">{order.order_number}</strong>. Keep it for any questions about your
-                delivery.
+                <strong className="text-ink">{order.order_number}</strong>. Keep it for any
+                questions about your delivery.
               </p>
               {order.outOfStock ? (
                 <p className="mt-4 border border-hairline bg-gold-tint px-4 py-3 text-[13px] text-ink">
-                  Part of your order sold out while you were paying. We'll contact you on WhatsApp to arrange a
-                  refund or replacement.
+                  Part of your order sold out while you were paying. We'll contact you on WhatsApp
+                  to arrange a refund or replacement.
                 </p>
               ) : null}
             </>
@@ -89,7 +92,9 @@ function VerifyPage() {
             <>
               <Clock className="mx-auto h-10 w-10 text-subtle" strokeWidth={1.5} />
               <h1 className="mt-4 font-serif text-3xl text-ink">
-                {outcome === "pending" ? "Confirming your payment…" : "Payment status temporarily unavailable"}
+                {outcome === "pending"
+                  ? "Confirming your payment…"
+                  : "Payment status temporarily unavailable"}
               </h1>
               <p className="mt-3 text-[14px] text-subtle">
                 {outcome === "pending"
@@ -138,7 +143,9 @@ function VerifyPage() {
 
           {order && (outcome === "paid" || outcome === "pending") ? (
             <div className="mt-10 border border-hairline bg-cream p-6 text-left">
-              <h2 className="text-[11px] font-bold uppercase tracking-[0.22em] text-ink">Order {order.order_number}</h2>
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.22em] text-ink">
+                Order {order.order_number}
+              </h2>
               <ul className="mt-3 divide-y divide-hairline text-[13px]">
                 {order.items.map((i, idx) => (
                   <li key={idx} className="flex justify-between py-2">

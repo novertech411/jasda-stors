@@ -53,7 +53,10 @@ export const Route = createFileRoute("/api/paystack/webhook")({
           if (type === "charge.success" && reference) {
             await verifyAndSettle(reference, process.env.SITE_URL || new URL(request.url).origin);
           }
-          await db.from("payment_events").update({ processed_at: new Date().toISOString() }).eq("id", eventId);
+          await db
+            .from("payment_events")
+            .update({ processed_at: new Date().toISOString() })
+            .eq("id", eventId);
         } catch (e) {
           console.error("[webhook] processing failed", e);
           // Remove the marker so Paystack's retry gets processed instead of skipped.

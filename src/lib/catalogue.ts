@@ -3,12 +3,11 @@ import { z } from "zod";
 
 import { productImageUrl, supabase } from "./supabase";
 
-const bundledImages: Record<string, string> = {
-  "cold-pressed-coconut-oil-card/30ml.webp": "/30ml.png",
-  "pure-virgin-coconut-oil/30ml.webp": "/30ml.png",
-  "cold-pressed-coconut-oil-card/100ml.webp": "/100ml.webp",
-  "jasda-sheacoco/sheacoco.webp": "/SheaCoco.webp",
-};
+import { bundledImages } from "./catalogue-images";
+
+export const bundledImageSlugs = [
+  ...new Set(Object.keys(bundledImages).map((path) => path.split("/")[0])),
+];
 
 export interface CatalogueImage {
   url: string;
@@ -33,6 +32,8 @@ export interface CatalogueProduct {
   name: string;
   shortDescription: string;
   description: string;
+  isNew: boolean;
+  newUntil: string | null;
   isFeatured: boolean;
   isBestSeller: boolean;
   seoTitle: string | null;
@@ -45,12 +46,13 @@ export interface CatalogueProduct {
 /** One sellable thing: a product in a particular size. This is what cards show. */
 export interface CatalogueItem {
   product: CatalogueProduct;
+  isNew: boolean;
   variant: CatalogueVariant;
   image: CatalogueImage | null;
 }
 
 const PRODUCT_SELECT = `
-  id, slug, name, short_description, description, is_featured, is_best_seller, sort_order, seo_title, seo_description,
+  id, slug, name, short_description, description, is_featured, is_best_seller, sort_order, seo_title, seo_description, new_until,
   category:product_categories ( slug, name ),
   images:product_images ( storage_path, alt, sort_order, variant_id ),
   variants:product_variants ( id, sku, name, size_ml, price_kobo, compare_at_kobo, stock, low_stock_threshold, sort_order )
@@ -64,6 +66,7 @@ type Row = {
   description: string | null;
   is_featured: boolean;
   is_best_seller: boolean;
+  new_until: string | null;
   seo_title: string | null;
   seo_description: string | null;
   category: { slug: string; name: string } | null;
@@ -88,6 +91,8 @@ function mapProduct(row: Row): CatalogueProduct {
     name: row.name,
     shortDescription: row.short_description ?? "",
     description: row.description ?? "",
+    isNew: Boolean(row.new_until && new Date(row.new_until).getTime() > Date.now()),
+    newUntil: row.new_until,
     isFeatured: row.is_featured,
     isBestSeller: row.is_best_seller,
     seoTitle: row.seo_title,
@@ -126,6 +131,7 @@ export function toItems(products: CatalogueProduct[]): CatalogueItem[] {
   return products.flatMap((product) =>
     product.variants.map((variant) => ({
       product,
+      isNew: product.isNew,
       variant,
       image: imageForVariant(product, variant.id),
     })),
