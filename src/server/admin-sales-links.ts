@@ -1,6 +1,7 @@
 import { AdminActionError } from "./admin-errors";
 import { assertPermission, type AdminUser } from "./admin-auth";
 import { getSupabaseAdmin } from "./supabase-admin";
+import { siteOrigin } from "@/lib/site-url";
 
 function assertRpc(error: { message: string; code: string } | null) {
   if (!error) return;
@@ -41,7 +42,7 @@ export async function createSalesLink(admin: AdminUser, name: string, pin: strin
   });
   assertRpc(error);
   const row = (data as { token: string }[])[0];
-  return { url: new URL("/sell/" + row.token, process.env.SITE_URL || origin).href };
+  return { url: new URL("/sell/" + row.token, siteOrigin(origin)).href };
 }
 
 export async function changeSalesLinkPin(admin: AdminUser, id: string, pin: string) {

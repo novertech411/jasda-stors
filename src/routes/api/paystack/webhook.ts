@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { siteOrigin } from "@/lib/site-url";
 
 /**
  * Paystack webhook: POST /api/paystack/webhook
@@ -51,7 +52,7 @@ export const Route = createFileRoute("/api/paystack/webhook")({
         const eventId = inserted[0].id;
         try {
           if (type === "charge.success" && reference) {
-            await verifyAndSettle(reference, process.env.SITE_URL || new URL(request.url).origin);
+            await verifyAndSettle(reference, siteOrigin(request.url));
           }
           await db
             .from("payment_events")

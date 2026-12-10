@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { siteOrigin } from "@/lib/site-url";
 
 /**
  * GET /api/receipt/:reference  → PDF receipt (paid orders only).
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/api/receipt/$reference")({
         if (!data)
           return new Response("Receipt not available — payment not confirmed.", { status: 404 });
 
-        const verifyUrl = new URL(`/r/${reference}`, process.env.SITE_URL || request.url);
+        const verifyUrl = new URL(`/r/${reference}`, siteOrigin(request.url));
         const pdf = await buildReceiptPdf(data, verifyUrl.href);
         const download = new URL(request.url).searchParams.get("download") !== "0";
 

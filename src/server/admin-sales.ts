@@ -5,6 +5,7 @@ import type { linkSaleInput, saleInput } from "@/lib/admin/operations-input";
 import { AdminAuthError, assertPermission, can, type AdminUser } from "./admin-auth";
 import { AdminActionError } from "./admin-errors";
 import { getSupabaseAdmin } from "./supabase-admin";
+import { siteOrigin } from "@/lib/site-url";
 
 type SaleVariant = {
   id: string;
@@ -121,7 +122,7 @@ export function saleReceipt(
     orderId: sale.order_id,
     orderNumber: sale.order_number,
     reference: sale.payment_reference,
-    siteUrl: process.env.SITE_URL || undefined,
+    siteUrl: siteOrigin(),
   };
 }
 

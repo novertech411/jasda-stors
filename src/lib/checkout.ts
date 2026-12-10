@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { heardAboutSchema, intendedUseSchema, firstPurchaseSchema } from "./customer-insights";
 import { supabase } from "./supabase";
+import { siteOrigin } from "@/lib/site-url";
 
 export interface DeliveryZone {
   id: string;
@@ -60,7 +61,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     const { getRequestUrl } = await import("@tanstack/react-start/server");
     try {
       const origin = new URL(getRequestUrl()).origin;
-      const result = await createOrderAndStartPayment(data, process.env.SITE_URL || origin);
+      const result = await createOrderAndStartPayment(data, siteOrigin(origin));
       return { ok: true as const, ...result };
     } catch (e) {
       if (e instanceof CheckoutError) return { ok: false as const, message: e.message };
@@ -85,7 +86,7 @@ export const confirmPayment = createServerFn({ method: "POST" })
   .handler(async ({ data: { reference } }) => {
     const { verifyAndSettle, getOrderSummary } = await import("@/server/orders");
     const { getRequestUrl } = await import("@tanstack/react-start/server");
-    const siteUrl = process.env.SITE_URL || new URL(getRequestUrl()).origin;
+    const siteUrl = siteOrigin(getRequestUrl().href);
     const { outcome } = await verifyAndSettle(reference, siteUrl);
     const order = outcome === "not_found" ? null : await getOrderSummary(reference);
     return { outcome, order };

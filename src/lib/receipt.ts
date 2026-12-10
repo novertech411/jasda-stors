@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { customerName } from "./admin/order-display";
 import { receiptPaymentLabel } from "./receipt-display";
+import { siteOrigin } from "@/lib/site-url";
 
 export const receiptReference = z
   .string()
@@ -19,10 +20,7 @@ export const getPublicReceipt = createServerFn({ method: "GET" })
     const { getReceiptData } = await import("@/server/orders");
     const order = await getReceiptData(reference);
     if (!order || !order.paid_at) return null;
-    const url = new URL(
-      "/r/" + encodeURIComponent(reference),
-      process.env.SITE_URL || getRequestUrl().origin,
-    );
+    const url = new URL("/r/" + encodeURIComponent(reference), siteOrigin(getRequestUrl().href));
     return {
       reference,
       url: url.href,
