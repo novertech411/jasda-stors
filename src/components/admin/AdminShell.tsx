@@ -10,7 +10,6 @@ import {
   ReceiptText,
   ShoppingBag,
   TicketPercent,
-  Users,
   X,
 } from "lucide-react";
 
@@ -30,7 +29,6 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, ready: true },
   { to: "/admin/orders", label: "Orders", icon: ShoppingBag, ready: true },
-  { to: "/admin/customers", label: "Customers", icon: Users, ready: true, perm: "orders.view" },
   {
     to: "/admin/sales-links",
     label: "Sales links",
@@ -50,7 +48,7 @@ const NAV: NavItem[] = [
     to: "/admin/accounting",
     label: "Accounting",
     icon: BarChart3,
-    ready: false,
+    ready: true,
     perm: "accounting.view",
   },
   {

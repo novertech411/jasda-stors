@@ -1,13 +1,15 @@
+import { allRows, csv, decimal } from "./admin-csv";
+import { heardAboutLabel } from "@/lib/customer-insights";
 import type { z } from "zod";
 import type { consentInput, customerListInput } from "@/lib/admin/customer-input";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/customer-insights";
-import { assertPermission, can, type AdminUser } from "./admin-auth";
+import { assertPermission, type AdminUser } from "./admin-auth";
 import { AdminActionError } from "./admin-errors";
 import { getSupabaseAdmin } from "./supabase-admin";
 
 const PAGE_SIZE = 25;
 const summaryColumns =
-  "id, first_name, last_name, email, phone, heard_about, self_reported_prior_purchase, paid_orders, last_order_at, marketing_consent, replenishment_consent";
+  "id, phone_key, first_order_at, online_orders, manual_orders, total_spent_kobo, first_name, last_name, email, phone, heard_about, self_reported_prior_purchase, paid_orders, last_order_at, marketing_consent, replenishment_consent";
 type CustomerSummary = {
   id: string;
   first_name: string;
@@ -20,12 +22,12 @@ type CustomerSummary = {
   last_order_at: string | null;
   marketing_consent: boolean | null;
   replenishment_consent: boolean | null;
-  total_spent_kobo?: number;
+  phone_key: string | null;
+  first_order_at: string | null;
+  online_orders: number | null;
+  manual_orders: number | null;
+  total_spent_kobo: number;
 };
-
-function summarySelect(admin: AdminUser) {
-  return can(admin.role, "sales.view") ? summaryColumns + ", total_spent_kobo" : summaryColumns;
-}
 
 export async function normalizeCustomerPhone(
   db: ReturnType<typeof getSupabaseAdmin>,
@@ -37,17 +39,24 @@ export async function normalizeCustomerPhone(
   return data as string | null;
 }
 
-export async function listCustomers(admin: AdminUser, input: z.infer<typeof customerListInput>) {
-  assertPermission(admin, "orders.view");
+type Input = z.infer<typeof customerListInput>;
+async function customerPage(admin: AdminUser, input: Input, offset: number, end: number) {
+  assertPermission(admin, "accounting.view");
   const db = getSupabaseAdmin();
-  const page = input.page ?? 1;
-  const offset = (page - 1) * PAGE_SIZE;
+  const sort = input.sort ?? "last";
+  const column = {
+    last: "last_order_at",
+    name: "first_name",
+    spent: "total_spent_kobo",
+    orders: "paid_orders",
+  }[sort];
   let query = db
     .from("customer_summary")
-    .select(summarySelect(admin), { count: "exact" })
-    .order("last_order_at", { ascending: false, nullsFirst: false })
+    .select(summaryColumns, { count: "exact" })
+    .order(column, { ascending: sort === "name", nullsFirst: false })
+    .order("last_name")
     .order("id")
-    .range(offset, offset + PAGE_SIZE - 1);
+    .range(offset, end);
   if (input.heardAbout) query = query.eq("heard_about", input.heardAbout);
   if (input.offers) query = query.eq("marketing_consent", true);
   if (input.reminders) query = query.eq("replenishment_consent", true);
@@ -70,13 +79,58 @@ export async function listCustomers(admin: AdminUser, input: z.infer<typeof cust
   return { customers: data, total: count ?? 0, pageSize: PAGE_SIZE };
 }
 
+export function listCustomers(admin: AdminUser, input: Input) {
+  const offset = ((input.page ?? 1) - 1) * PAGE_SIZE;
+  return customerPage(admin, input, offset, offset + PAGE_SIZE - 1);
+}
+export async function exportCustomers(admin: AdminUser, input: Input) {
+  const customers = await allRows(
+    async (start, end) => (await customerPage(admin, input, start, end)).customers,
+  );
+  const day = (value: string | null) =>
+    value ? new Date(value).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" }) : "";
+  const consent = (value: boolean | null) => (value == null ? "" : value ? "Yes" : "No");
+  return {
+    filename: "jasda-customers.csv",
+    content: csv([
+      [
+        "Name",
+        "Phone",
+        "Email",
+        "Orders",
+        "Total spent (NGN)",
+        "First order",
+        "Last order",
+        "Online orders",
+        "In-person orders",
+        "Heard about",
+        "Offers consent",
+        "Reminders consent",
+      ],
+      ...customers.map((c) => [
+        [c.first_name, c.last_name].filter(Boolean).join(" "),
+        c.phone,
+        c.email,
+        c.paid_orders,
+        decimal(c.total_spent_kobo),
+        day(c.first_order_at),
+        day(c.last_order_at),
+        c.online_orders ?? 0,
+        c.manual_orders ?? 0,
+        heardAboutLabel(c.heard_about),
+        consent(c.marketing_consent),
+        consent(c.replenishment_consent),
+      ]),
+    ]),
+  };
+}
 export async function getCustomer(admin: AdminUser, id: string) {
-  assertPermission(admin, "orders.view");
+  assertPermission(admin, "accounting.view");
   const db = getSupabaseAdmin();
-  const [customer, orders, history] = await Promise.all([
+  const [customer, orders, history, purchases] = await Promise.all([
     db
       .from("customer_summary")
-      .select(summarySelect(admin))
+      .select(summaryColumns)
       .eq("id", id)
       .returns<CustomerSummary[]>()
       .maybeSingle(),
@@ -94,16 +148,29 @@ export async function getCustomer(admin: AdminUser, id: string) {
       .eq("customer_id", id)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false }),
+    allRows(async (start, end) => {
+      const { data, error } = await db
+        .from("sales_ledger")
+        .select(
+          "line_id,sold_on,order_id,order_number,product_name,variant_name,quantity,line_total_kobo,recorded_via,sales_link_name",
+        )
+        .eq("customer_id", id)
+        .order("sold_at", { ascending: false })
+        .order("line_id")
+        .range(start, end);
+      if (error) throw error;
+      return data;
+    }),
   ]);
   if (customer.error || orders.error || history.error)
     throw customer.error ?? orders.error ?? history.error;
   return customer.data
-    ? { customer: customer.data, orders: orders.data ?? [], history: history.data ?? [] }
+    ? { purchases, customer: customer.data, orders: orders.data ?? [], history: history.data ?? [] }
     : null;
 }
 
 export async function changeCustomerConsent(admin: AdminUser, input: z.infer<typeof consentInput>) {
-  assertPermission(admin, "orders.view");
+  assertPermission(admin, "accounting.view");
   const db = getSupabaseAdmin();
   const { data, error: lookupError } = await db
     .from("customers")

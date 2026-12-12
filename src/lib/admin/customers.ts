@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { adminMiddleware } from "./middleware";
+import { accountingMiddleware } from "./accounting";
 import { guard } from "./guard";
 import { consentInput, customerListInput } from "./customer-input";
 
 export const listCustomers = createServerFn({ method: "GET" })
-  .middleware([adminMiddleware])
+  .middleware([accountingMiddleware])
   .validator(customerListInput)
   .handler(async ({ data, context }) => {
     const server = await import("@/server/admin-customers");
@@ -13,7 +13,7 @@ export const listCustomers = createServerFn({ method: "GET" })
   });
 
 export const getCustomer = createServerFn({ method: "GET" })
-  .middleware([adminMiddleware])
+  .middleware([accountingMiddleware])
   .validator(z.object({ id: z.string().uuid() }))
   .handler(async ({ data, context }) => {
     const server = await import("@/server/admin-customers");
@@ -21,7 +21,7 @@ export const getCustomer = createServerFn({ method: "GET" })
   });
 
 export const changeCustomerConsent = createServerFn({ method: "POST" })
-  .middleware([adminMiddleware])
+  .middleware([accountingMiddleware])
   .validator(consentInput)
   .handler(async ({ data, context }) =>
     guard(async () => {
@@ -29,3 +29,10 @@ export const changeCustomerConsent = createServerFn({ method: "POST" })
       return server.changeCustomerConsent(context.admin, data);
     }),
   );
+export const exportCustomers = createServerFn({ method: "GET" })
+  .middleware([accountingMiddleware])
+  .validator(customerListInput)
+  .handler(async ({ context, data }) => {
+    const server = await import("@/server/admin-customers");
+    return server.exportCustomers(context.admin, data);
+  });

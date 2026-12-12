@@ -70,7 +70,7 @@ Paystack ──webhook──▶ /api/paystack/webhook
 | `src/server/receipt.ts` | `buildReceiptPdf()` (pdf-lib, A5-ish, brand colours) |
 | `src/server/email.ts`, `receipt-email.ts` | Resend sender + "email the receipt once per order" |
 | `src/components/jasda/` | Storefront UI: `SiteLayout`, `Navbar`, `Footer`, `ProductCard`, `CartDrawer`, homepage sections, `VisionBoardModal` |
-| `src/routes/admin/` | **Admin** (client-only, `ssr: false`): `route.tsx` layout + session gate, `index.tsx` dashboard, `orders/` list + detail, `customers/` customer summary and consent history, `products/` catalogue, visibility, stock adjustments and history, `inventory/` legacy redirects, `sales/new` manual sales |
+| `src/routes/admin/` | **Admin** (client-only, `ssr: false`): `route.tsx` layout + session gate, `index.tsx` dashboard, `orders/` list + detail, `accounting/` records and customers, `customers/` legacy redirects, `products/` catalogue, visibility, stock adjustments and history, `inventory/` legacy redirects, `sales/new` manual sales |
 | `src/routes/admin_.login.tsx` | `/admin/login` (outside the admin layout) |
 | `src/lib/admin/middleware.ts` | `adminMiddleware`: the client attaches the Supabase access token, the server verifies it + `admin_users` role → `context.admin` |
 | `src/lib/admin/orders.ts` | Admin server fns (dashboard, orders, status, notes). Mutations return `{ok,…}` via `guard()` |
@@ -79,7 +79,9 @@ Paystack ──webhook──▶ /api/paystack/webhook
 | `src/server/admin-products.ts` | Catalogue and category editing, variant opening stock, transactional product deletion, and signed image uploads |
 | `src/server/admin-inventory.ts` | Product-scoped stock history, stock movement RPC, and actor email lookup |
 | `src/server/admin-sales.ts` | Manual sale form data, price permissions, and manual sale RPC |
-| `src/server/admin-customers.ts`, `src/lib/admin/customers.ts` | Customer search and details, role-gated spend, and consent changes |
+| `src/routes/admin/accounting/`, `src/lib/admin/accounting.ts`, `src/server/admin-accounting.ts` | Owner/admin Records and Customers tabs, Lagos date filters and paid sales totals |
+| `src/server/admin-csv.ts`, `src/components/admin/DownloadCsv.tsx` | Full filtered CSV exports for sales and customers |
+| `src/server/admin-customers.ts`, `src/lib/admin/customers.ts` | Customer summary, purchase history, CSV and consent changes under accounting.view |
 | `src/server/admin-auth.ts` | `requireAdmin`, role → **permission map** (`can(role, perm)`). Edit permissions here |
 | `src/server/admin-orders.ts` | Dashboard figures, order list/detail, `updateOrderStatus` (cancel/refund restocks once) |
 | `src/components/admin/AdminShell.tsx` | Admin sidebar layout, `PageHeader`, `Panel`, `StatusBadge` |
@@ -108,9 +110,11 @@ Money is **always integer kobo** (₦1 = 100). Format only at the edge with `for
 | `delivery_zones` | Fee per area. Currently Jos North and Jos South, ₦2,000 each |
 | `customers` | Resolved by lower-cased email or normalized phone, with first-touch insights |
 | `customer_consents` | Append-only ledger for offers and replenishment reminders, with timestamps, source, and notice version |
-| `customer_summary` | Service-role view with paid order totals and current consent. Admin spend requires `sales.view` |
+| `customer_summary` | Service-role view with paid order totals and current consent. Customer pages require `accounting.view` |
 | `orders` | Snapshot of contact, address and totals. `payment_status` (pending/successful/failed/abandoned/refunded) is **separate** from fulfilment `status` (pending_payment → paid → processing → ready_for_dispatch → shipped → delivered / cancelled / refunded). `order_number` = `JAS-1001…` |
-| `order_items` | Historical snapshot (name, size, sku, unit price). Never join live prices for past orders |
+| `order_items` | Historical snapshot (name, size, sku, unit price). The insert trigger snapshots `unit_cost_kobo`, hidden from API roles. Never join live prices for past orders |
+| `paid_orders` | Service-role view of successful payments, one row per order including delivery and discount. Filter on Lagos `sold_on` |
+| `sales_ledger` | Service-role view of paid product lines. Refunds drop out of both views. Accounting exports omit costs |
 | `payments` | One row per Paystack attempt (`reference` unique) |
 | `payment_events` | Raw webhook events. `event_key` unique → duplicates are no-ops |
 
@@ -129,7 +133,7 @@ Postgres functions (callable only by `service_role`):
 |---|---|
 | 0001 – 0004 | ✅ recorded in `_migrations` |
 | 0005_receipt_email, 0006_current_catalogue, 0007_admin_orders | ✅ applied and recorded |
-| 0008 – 0012 (inventory, cost-price grants, delete_product, customer insights + consent, sales link) | ✅ applied and recorded |
+| 0008 – 0013 (inventory, cost-price grants, delete_product, customer insights + consent, sales link, accounting ledger) | ✅ applied and recorded |
 
 `DATABASE_URL` is set and works, so `npm run db:migrate` applies new files. It must be the **transaction pooler** host `aws-1-eu-west-1.pooler.supabase.com:6543` with user `postgres.iwjvpzxueobqwdxovclf`. The direct `db.…supabase.co` host is IPv6-only and fails from the dev machine.
 
@@ -210,8 +214,8 @@ Note: `.env` parsing breaks on a space after `=`; keep `KEY=value`.
 Done: catalogue from the DB, shop/search/filter/sort, product page, persistent cart, guest checkout, Paystack (init / verify / webhook / idempotency / stock commit), order + payment records, PDF receipts, receipt email code (inactive).
 
 Next:
-1. **Admin.** Implemented login, dashboard, order management, products and categories, variants and images, inventory adjustments and movement history, and manual sales with receipts. Products also contains the stock controls and history. Product visibility uses On site and Hidden, and products with history can be hidden. Checkout and Record a sale capture optional customer insights and separate opt-ins. The Customers area tracks returning customers and consent changes. The shared sale form supports customer selection, branded receipts, and restricted PIN-protected sales links. The storefront shows a NEW badge and launch banner until the product’s end date. Next:
-   - Accounting: an expenses table, then monthly sales / COGS / expenses / profit by product, channel and payment method, plus CSV.
+1. **Admin.** Implemented login, dashboard, order management, products and categories, variants and images, inventory adjustments and movement history, and manual sales with receipts. Products also contains the stock controls and history. Product visibility uses On site and Hidden, and products with history can be hidden. Checkout and Record a sale capture optional customer insights and separate opt-ins. Accounting Records and Customers are complete, including paid sales, purchase history, consent changes and filtered CSV downloads. Staff retain customer lookup in Record a sale. The shared sale form supports customer selection, branded receipts, and restricted PIN-protected sales links. The storefront shows a NEW badge and launch banner until the product’s end date. Next:
+   - Accounting next: expenses and profit reporting using snapshot costs.
    - Discount codes only: % or ₦ off, expiry, usage limits, validated server-side at checkout.
 
    Roles: owner/admin get everything. Staff may view orders, fulfil, record sales and adjust stock. Staff can read products and stock. Cost, price overrides, sale discounts, cancellation/refunds, revenue, accounting and coupons require elevated permissions (`PERMISSIONS` in `src/server/admin-auth.ts`).
@@ -229,7 +233,7 @@ Next:
 
 ## Working with Codex
 
-Claude plans and builds the DB layer; Codex implements UI and server functions from a brief. Codex reads `AGENTS.md` (rules) and the current brief in `docs/codex/` (phases 2–3 done; now `phase-4-sale-flow-receipt-sales-link.md`). Review Codex's diff against the brief's acceptance checks before committing.
+Claude plans and builds the DB layer; Codex implements UI and server functions from a brief. Codex reads `AGENTS.md` (rules) and the current brief in `docs/codex/` (phases 2–5 implemented through `phase-5-accounting-records-customers.md`). Review Codex's diff against the brief's acceptance checks before committing.
 
 ## Gotchas
 

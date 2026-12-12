@@ -14,6 +14,7 @@ import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAccountingRouteRouteImport } from './routes/admin/accounting/route'
 import { Route as AdminSalesLinksRouteImport } from './routes/admin/sales-links'
 import { Route as AdminLoginRouteImport } from './routes/admin_.login'
 import { Route as CheckoutIndexRouteImport } from './routes/checkout/index'
@@ -21,6 +22,7 @@ import { Route as CheckoutVerifyRouteImport } from './routes/checkout/verify'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as RReferenceRouteImport } from './routes/r.$reference'
 import { Route as SellTokenRouteImport } from './routes/sell.$token'
+import { Route as AdminAccountingIndexRouteImport } from './routes/admin/accounting/index'
 import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customers/index'
 import { Route as AdminCustomersIdRouteImport } from './routes/admin/customers/$id'
 import { Route as AdminInventoryIndexRouteImport } from './routes/admin/inventory/index'
@@ -33,6 +35,8 @@ import { Route as AdminProductsNewRouteImport } from './routes/admin/products/ne
 import { Route as AdminSalesNewRouteImport } from './routes/admin/sales/new'
 import { Route as ApiPaystackWebhookRouteImport } from './routes/api/paystack/webhook'
 import { Route as ApiReceiptReferenceRouteImport } from './routes/api/receipt.$reference'
+import { Route as AdminAccountingCustomersIndexRouteImport } from './routes/admin/accounting/customers/index'
+import { Route as AdminAccountingCustomersIdRouteImport } from './routes/admin/accounting/customers/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -57,6 +61,11 @@ const ShopRoute = ShopRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAccountingRouteRoute = AdminAccountingRouteRouteImport.update({
+  id: '/accounting',
+  path: '/accounting',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminSalesLinksRoute = AdminSalesLinksRouteImport.update({
@@ -93,6 +102,11 @@ const SellTokenRoute = SellTokenRouteImport.update({
   id: '/sell/$token',
   path: '/sell/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAccountingIndexRoute = AdminAccountingIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminAccountingRouteRoute,
 } as any)
 const AdminCustomersIndexRoute = AdminCustomersIndexRouteImport.update({
   id: '/customers/',
@@ -154,12 +168,25 @@ const ApiReceiptReferenceRoute = ApiReceiptReferenceRouteImport.update({
   path: '/api/receipt/$reference',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAccountingCustomersIndexRoute =
+  AdminAccountingCustomersIndexRouteImport.update({
+    id: '/customers/',
+    path: '/customers/',
+    getParentRoute: () => AdminAccountingRouteRoute,
+  } as any)
+const AdminAccountingCustomersIdRoute =
+  AdminAccountingCustomersIdRouteImport.update({
+    id: '/customers/$id',
+    path: '/customers/$id',
+    getParentRoute: () => AdminAccountingRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/shop': typeof ShopRoute
+  '/admin/accounting': typeof AdminAccountingRouteRouteWithChildren
   '/admin/sales-links': typeof AdminSalesLinksRoute
   '/admin/login': typeof AdminLoginRoute
   '/checkout/verify': typeof CheckoutVerifyRoute
@@ -176,10 +203,13 @@ export interface FileRoutesByFullPath {
   '/admin/sales/new': typeof AdminSalesNewRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/receipt/$reference': typeof ApiReceiptReferenceRoute
+  '/admin/accounting/': typeof AdminAccountingIndexRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
   '/admin/inventory/': typeof AdminInventoryIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
+  '/admin/accounting/customers/$id': typeof AdminAccountingCustomersIdRoute
+  '/admin/accounting/customers/': typeof AdminAccountingCustomersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -201,10 +231,13 @@ export interface FileRoutesByTo {
   '/admin/sales/new': typeof AdminSalesNewRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/receipt/$reference': typeof ApiReceiptReferenceRoute
+  '/admin/accounting': typeof AdminAccountingIndexRoute
   '/admin/customers': typeof AdminCustomersIndexRoute
   '/admin/inventory': typeof AdminInventoryIndexRoute
   '/admin/orders': typeof AdminOrdersIndexRoute
   '/admin/products': typeof AdminProductsIndexRoute
+  '/admin/accounting/customers/$id': typeof AdminAccountingCustomersIdRoute
+  '/admin/accounting/customers': typeof AdminAccountingCustomersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -212,6 +245,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/shop': typeof ShopRoute
+  '/admin/accounting': typeof AdminAccountingRouteRouteWithChildren
   '/admin/sales-links': typeof AdminSalesLinksRoute
   '/admin_/login': typeof AdminLoginRoute
   '/checkout/verify': typeof CheckoutVerifyRoute
@@ -228,10 +262,13 @@ export interface FileRoutesById {
   '/admin/sales/new': typeof AdminSalesNewRoute
   '/api/paystack/webhook': typeof ApiPaystackWebhookRoute
   '/api/receipt/$reference': typeof ApiReceiptReferenceRoute
+  '/admin/accounting/': typeof AdminAccountingIndexRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
   '/admin/inventory/': typeof AdminInventoryIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
+  '/admin/accounting/customers/$id': typeof AdminAccountingCustomersIdRoute
+  '/admin/accounting/customers/': typeof AdminAccountingCustomersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -240,6 +277,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/privacy'
     | '/shop'
+    | '/admin/accounting'
     | '/admin/sales-links'
     | '/admin/login'
     | '/checkout/verify'
@@ -256,10 +294,13 @@ export interface FileRouteTypes {
     | '/admin/sales/new'
     | '/api/paystack/webhook'
     | '/api/receipt/$reference'
+    | '/admin/accounting/'
     | '/admin/customers/'
     | '/admin/inventory/'
     | '/admin/orders/'
     | '/admin/products/'
+    | '/admin/accounting/customers/$id'
+    | '/admin/accounting/customers/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -281,16 +322,20 @@ export interface FileRouteTypes {
     | '/admin/sales/new'
     | '/api/paystack/webhook'
     | '/api/receipt/$reference'
+    | '/admin/accounting'
     | '/admin/customers'
     | '/admin/inventory'
     | '/admin/orders'
     | '/admin/products'
+    | '/admin/accounting/customers/$id'
+    | '/admin/accounting/customers'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/privacy'
     | '/shop'
+    | '/admin/accounting'
     | '/admin/sales-links'
     | '/admin_/login'
     | '/checkout/verify'
@@ -307,10 +352,13 @@ export interface FileRouteTypes {
     | '/admin/sales/new'
     | '/api/paystack/webhook'
     | '/api/receipt/$reference'
+    | '/admin/accounting/'
     | '/admin/customers/'
     | '/admin/inventory/'
     | '/admin/orders/'
     | '/admin/products/'
+    | '/admin/accounting/customers/$id'
+    | '/admin/accounting/customers/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -365,6 +413,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/accounting': {
+      id: '/admin/accounting'
+      path: '/accounting'
+      fullPath: '/admin/accounting'
+      preLoaderRoute: typeof AdminAccountingRouteRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/sales-links': {
       id: '/admin/sales-links'
       path: '/sales-links'
@@ -413,6 +468,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/sell/$token'
       preLoaderRoute: typeof SellTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/accounting/': {
+      id: '/admin/accounting/'
+      path: '/'
+      fullPath: '/admin/accounting/'
+      preLoaderRoute: typeof AdminAccountingIndexRouteImport
+      parentRoute: typeof AdminAccountingRouteRoute
     }
     '/admin/customers/': {
       id: '/admin/customers/'
@@ -498,10 +560,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiReceiptReferenceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/accounting/customers/': {
+      id: '/admin/accounting/customers/'
+      path: '/customers'
+      fullPath: '/admin/accounting/customers/'
+      preLoaderRoute: typeof AdminAccountingCustomersIndexRouteImport
+      parentRoute: typeof AdminAccountingRouteRoute
+    }
+    '/admin/accounting/customers/$id': {
+      id: '/admin/accounting/customers/$id'
+      path: '/customers/$id'
+      fullPath: '/admin/accounting/customers/$id'
+      preLoaderRoute: typeof AdminAccountingCustomersIdRouteImport
+      parentRoute: typeof AdminAccountingRouteRoute
+    }
   }
 }
 
+interface AdminAccountingRouteRouteChildren {
+  AdminAccountingIndexRoute: typeof AdminAccountingIndexRoute
+  AdminAccountingCustomersIdRoute: typeof AdminAccountingCustomersIdRoute
+  AdminAccountingCustomersIndexRoute: typeof AdminAccountingCustomersIndexRoute
+}
+
+const AdminAccountingRouteRouteChildren: AdminAccountingRouteRouteChildren = {
+  AdminAccountingIndexRoute: AdminAccountingIndexRoute,
+  AdminAccountingCustomersIdRoute: AdminAccountingCustomersIdRoute,
+  AdminAccountingCustomersIndexRoute: AdminAccountingCustomersIndexRoute,
+}
+
+const AdminAccountingRouteRouteWithChildren =
+  AdminAccountingRouteRoute._addFileChildren(AdminAccountingRouteRouteChildren)
+
 interface AdminRouteRouteChildren {
+  AdminAccountingRouteRoute: typeof AdminAccountingRouteRouteWithChildren
   AdminSalesLinksRoute: typeof AdminSalesLinksRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCustomersIdRoute: typeof AdminCustomersIdRoute
@@ -517,6 +609,7 @@ interface AdminRouteRouteChildren {
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminAccountingRouteRoute: AdminAccountingRouteRouteWithChildren,
   AdminSalesLinksRoute: AdminSalesLinksRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCustomersIdRoute: AdminCustomersIdRoute,

@@ -10,6 +10,7 @@ export const customerLookupInput = z.object({
   email: z.string().trim().email().max(254).optional(),
 });
 export const customerListInput = z.object({
+  sort: z.enum(["last", "spent", "orders", "name"]).optional(),
   q: z.string().trim().max(120).optional(),
   heardAbout: heardAboutSchema.optional(),
   offers: z.boolean().optional(),

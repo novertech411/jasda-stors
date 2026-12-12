@@ -2,7 +2,7 @@
 
 Read **`CLAUDE.md`** first. It is the project guide: architecture, data model, payment flow, design system and gotchas. Everything there applies to you.
 
-Current task brief: **`docs/codex/phase-4-sale-flow-receipt-sales-link.md`**. Implement exactly that scope. (Phases 2, 2b and 3 are done.)
+Current task brief: **`docs/codex/phase-5-accounting-records-customers.md`**. Implement exactly that scope. (Phases 2–4 are done.)
 
 ## Hard rules
 
